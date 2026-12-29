@@ -38,6 +38,14 @@ The matcher is conservative. For a known full result it computes a line-based th
 
 Current bounds include 512 MiB per .jsonl file (4,194,304 UTF-16 units per line, up to 100,000 records), 64 MiB for other session formats, 2 MiB and at most 60,000 lines per UTF-8 project file, 500 referenced paths, 2,000 edit records and 100 records per file per turn. Additional limits bound comparison work. Mixed line endings, NUL bytes and unsupported paths may be skipped. The code checks for text changes, not permissions, ownership, symlinks, file modes or ACLs. ZIPs contain plain files, never a complete project backup.
 
+## Later writes
+
+The reviewer uses the order of supported write records in the **same session**. A later turn may write the same text again. Look for `laterTurns` in the file's review record, and `protectedBy` for the turn number associated with a held block. [Try the repeated-write example](https://placidusaxalarak.github.io/keepmine/#rewrites).
+
+For a later full result equal to the current text, we use the changed ranges in that result. Otherwise we look for the changed text with its anchors, falling back to possible occurrences of the changed text alone. These matches can only withhold a proposal. Multiple possible locations can cause extra holds. The ranges move as edits within the selected turn unwind. Interleaved turn records, later file replacement and excess matching work can hold an entire path.
+
+This check depends on complete, correctly ordered evidence. A missing record, a changed or moved fragment, an ambiguous edit, a rewritten history or a shell command can hide later work. Identical text does not prove identity or intent. The file history can show the same path across multiple loaded logs. The matcher never orders writes **between** logs using their timestamps. An edit in another session, an editor or a remote workspace may be invisible. Verify the proposed result manually.
+
 ## Checking a ZIP
 
 Use --verify on the extracted review.json from a ZIP you generated. It reads the project and bundle, compares SHA-256 digests of the reviewed files, and rebuilds the exact patch. The manifest is not signed. It detects accidental drift, not a malicious replacement of all inputs. Verification and a later manual apply are separate actions. Stop writers, use a disposable copy and inspect the full patch before applying it. Check with [Git's apply documentation](https://git-scm.com/docs/git-apply) and run your tests.
@@ -49,6 +57,10 @@ Use [GitHub's private vulnerability report form](https://github.com/PlacidusaxAl
 ## Git evidence
 
 Use [Git's --full-index option](https://git-scm.com/docs/git-diff) on a trusted text diff. For a modified file with both full object names, KeepMine compares the current bytes to the result blob. If those match, it reconstructs the earlier text at the recorded spans and checks the other blob. Only a match on both sides enables a full-file base for that comparison. A conflicting reconstruction is held. A file already matching the earlier blob is left alone. A changed workspace, Git filters, shortened IDs or unavailable Web Crypto may require the conservative context matcher instead.
+
+If the workspace changed again, a single hunk spanning the entire file can supply the recorded result. The candidate result and reconstructed original must each match their Git object IDs. The review record then marks the file with `gitObjects` set to `wholeDiff`. You can request this context using `--full-index -U60000` on one trusted path. This can expose **every line of the file**, even lines far from the change. Use a private pipe. The hunk text, including context and removed lines, must also fit the 2 MiB and line limits.
+
+When complete versions are available and all later changes are inserted lines absent from both recorded versions, omitting those lines for alignment gives a unique map back to the recorded result. They are retained in the proposal. Insertions within the affected span or at a deleted gap are held. A `nearby` flag on a review block means that another edit falls within three surrounding lines in the comparison. Check for dependencies even when no warning appears. Multiple steps within a turn may be compared against intermediate states. See the [measured disagreements with Git](research/field.md).
 
 Git's [blob representation](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) includes the content length in bytes. This check is local. It does not contact Git, fetch objects or authenticate who created the patch. Git's [quoted filenames](https://git-scm.com/docs/git-config) are decoded for UTF-8 octets before path validation. Unsupported escapes, inconsistent headers and empty-file inputs without an explicit empty-blob index are rejected. Standard input with --session - accepts up to 4 MiB of UTF-8 Git diff data. Use a shell that preserves the original bytes.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KjR33Zn4yoHG2edR+wqchM0QZXKNfJSeZEvkSGr94sc='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KfD2WENgKWY7cPPiwFjtitQXCkPPsMXS7bJGYbubNlw='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Undo one AI coding turn and keep your later edits. Preview a reverse patch from a local Codex, Claude Code, Gemini CLI or OpenCode session. No installation beforehand.">
 <meta name="theme-color" content="#f8f8f5">
@@ -201,6 +201,9 @@ select{font-size:14px;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 .file-list-head,.file-title{font-size:14px;font-weight:610;min-height:56px;padding:12px 20px;gap:10px;border-bottom:1px solid #ebebe6}
 .file-title bdi{font:13.5px var(--mono);overflow-wrap:anywhere}
 .file-title .text-btn{margin-left:auto;min-height:25px}
+.history-path{font:13px/1.5 var(--mono);overflow-wrap:anywhere}
+.history-link{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 14px;color:#45534a;background:#f8faf8;font-size:12px;border-bottom:1px solid #e4e9e4}
+.history-link .text-btn{font-size:12px;min-height:28px;text-decoration:underline;text-underline-offset:3px;color:#34493c}
 .file-list-head span,.tabbar small{font-size:12px;color:var(--muted);font-weight:450}
 .file-rows{max-height:55vh;overflow:auto;padding:9px}
 .row-file{width:100%;padding:10px 11px;font:12.5px/1.6 var(--mono);border-radius:6px;text-align:left;gap:10px}
@@ -227,6 +230,8 @@ select{font-size:14px;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 .patch.result{background:var(--paper);padding:13px 17px}
 .code-row,.patch-head{display:flex;gap:12px;padding:1px 17px 1px 13px;min-height:22px;width:max-content;min-width:100%}
 .code-row i{font-style:normal;width:10px;text-align:center;user-select:none;opacity:.74;flex:none}
+.code-row.later{color:#134c76;background:#e4f3ff}
+.nearby-note{margin:0;padding:10px 14px;font-size:13px;color:#17466b;background:#f1f8ff;line-height:1.5}
 .plus{background:#e5f7ec;color:#185438}
 .minus{background:#ffebe6;color:#8e3327}
 .blocked .patch{opacity:.94}
@@ -438,6 +443,8 @@ textarea{resize:vertical}
 .file-extra button:disabled{color:#767e72}
 .filtered,.file-none{font-size:12px;padding:8px 14px 3px;color:#6b4e21;overflow-wrap:anywhere}
 .file-none{padding-bottom:12px}
+.context-base{padding:11px 13px;margin:0 0 10px;display:flex;align-items:flex-start;gap:8px;color:#155b42;background:#e8f5ee;border-radius:8px;font-size:13px}
+.context-base .icon{margin-top:2px}
 .bulk{flex-wrap:wrap;gap:0 17px}
 @media(max-width:760px){
   .file-controls input{font-size:16px}
@@ -667,8 +674,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */</style>
 <script id="local-data" type="application/json">null</script>
 <script>(() => { 'use strict';
 const MARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\" fill=\"none\">\n  <rect width=\"36\" height=\"36\" rx=\"10\" fill=\"#ef5422\"/>\n  <path d=\"M14.7 7.5 7 15l7.7 7.5M8 15h12a8 8 0 0 1 8 8v3\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\"/>\n  <path d=\"M9 27h9\" stroke=\"#ffccab\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\n</svg>";
-const VERSION = "1.4.0";
-const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
+const VERSION = "1.5.0";
+const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","rewrites":"{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/studio\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:10:00Z\",\"payload\":{\"turn_id\":\"turn-1\",\"type\":\"user_message\",\"message\":\"Make the cards gray and square\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:10:00Z\",\"payload\":{\"turn_id\":\"turn-1\",\"type\":\"patch_apply_end\",\"call_id\":\"write-1\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,5 +1,5 @@\\n .card {\\n-  color: navy;\\n+  color: gray;\\n   padding: 1rem;\\n-  border-radius: 12px;\\n+  border-radius: 0;\\n }\\n\"}}}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:20:00Z\",\"payload\":{\"turn_id\":\"turn-2\",\"type\":\"user_message\",\"message\":\"Try teal instead\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:20:00Z\",\"payload\":{\"turn_id\":\"turn-2\",\"type\":\"patch_apply_end\",\"call_id\":\"write-2\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,3 +1,3 @@\\n .card {\\n-  color: gray;\\n+  color: teal;\\n   padding: 1rem;\\n\"}}}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:30:00Z\",\"payload\":{\"turn_id\":\"turn-3\",\"type\":\"user_message\",\"message\":\"Go back to gray\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:30:00Z\",\"payload\":{\"turn_id\":\"turn-3\",\"type\":\"patch_apply_end\",\"call_id\":\"write-3\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,3 +1,3 @@\\n .card {\\n-  color: teal;\\n+  color: gray;\\n   padding: 1rem;\\n\"}}}}","theme":".card {\n  color: gray;\n  padding: 1rem;\n  border-radius: 0;\n}\n\n/* Hand edit */\n.card:hover { opacity: 0.8; }\n","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
 
 // src/common
 // Inputs are untrusted data, including filenames and the tool's own transcript.
@@ -1111,9 +1118,16 @@ function parseGitPatch(text) {
       const indexes=lines.slice(0,header).filter(s=>s.startsWith('index '))
       if (indexes.length>1) throw new Error('badPatch')
       const ids=/^index ([0-9a-f]{40}|[0-9a-f]{64})\.\.([0-9a-f]{40}|[0-9a-f]{64})(?: 100(?:644|755))?\r?$/.exec(indexes[0] || '')
-      if (ids && ids[1].length===ids[2].length)
-        edits.push({path,blocks,gitObjects:[ids[1],ids[2]]})
-      else edits.push({path,blocks})
+      if (ids && ids[1].length===ids[2].length) {
+        const edit={path,blocks,gitObjects:[ids[1],ids[2]]}
+        // A single hunk starting at zero may contain the complete file.
+        // This is only a candidate until the result and original IDs match.
+        if (groups.length===1 && !groups[0].i && !groups[0].j) {
+          edit.contextResult=groups[0].rows.filter(r=>r.tag!=='-')
+            .map(r=>r.crlf?r.line.replace(/\n$/,'\r\n'):r.line).join('')
+        }
+        edits.push(edit)
+      } else edits.push({path,blocks})
     }
   }
   if (!edits.length || new Set(edits.map(e => e.path)).size !== edits.length) throw new Error('badPatch')
@@ -1175,15 +1189,22 @@ async function prepareGitEvidence(session,files) {
     try {
       const actual=await gitBlob(current,algorithm)
       if (actual===beforeId) { edit.indexStatus='already';continue }
-      if (actual!==afterId) { edit.indexStatus='different';continue }
-      const before=earlierBlob(edit,current)
+      let result=current
+      if (actual!==afterId) {
+        if (!checkedText(edit.contextResult) || await gitBlob(edit.contextResult,algorithm)!==afterId) {
+          edit.indexStatus='different'
+          continue
+        }
+        result=edit.contextResult
+      }
+      const before=earlierBlob(edit,result)
       if (before===undefined || await gitBlob(before,algorithm)!==beforeId) {
         edit.indexStatus='inconsistent'
         continue
       }
       edit.before=before
-      edit.after=current
-      edit.indexStatus='matched'
+      edit.after=result
+      edit.indexStatus=actual===afterId?'matched':'wholeDiff'
     } catch {
       // Some embedded browsers do not provide Web Crypto in local documents.
       edit.indexStatus='unavailable'
@@ -1555,12 +1576,90 @@ function compareVersions(path, before, after) {
     turns: [{ number: 1, stamp: '', title: path, edits: [{ path, before, after, id: 1, line: 1 }] }] }
 }
 
+// src/following
+
+
+// IDs are the parser's monotonic receipt numbers within ONE log. A later
+// request can finish first. Never infer a shared order across sessions from
+// timestamps, turn numbers, mtimes or matching filenames.
+function followingRecords(session, turn, grouped) {
+  const later = new Map()
+  if (!session || session.turns.length < 2) return later
+  for (const other of session.turns) {
+    if (other === turn || other.number === turn.number) continue
+    for (const edit of other.edits) {
+      const first = grouped.get(edit.path)?.[0]
+      if (!first || edit.id <= first.id) continue
+      if (!later.has(edit.path)) later.set(edit.path, [])
+      later.get(edit.path).push({ edit, turn: other.number })
+    }
+  }
+  for (const entries of later.values()) entries.sort((a,b) => b.edit.id - a.edit.id)
+  return later
+}
+
+const lifecycle = e => e.unverifiedAdd || e.before === null || e.after === null
+
+// A later receipt can only withhold an edit. It can never authorize a new
+// one or supply missing current text. Returned coordinates start in the
+// current file. Move them as preceding edits unwind within the chosen turn.
+function laterRanges(entries, edits, current, budget, positions) {
+  if (!entries?.length) return
+  const turns = [...new Set(entries.map(x => x.turn))]
+  const stop = (reason, by) => ({turns, reason, by})
+  const mixed = entries.find(x => x.edit.id < edits.at(-1).id)
+  if (mixed) return stop('interleaved', mixed.turn)
+  const replaced = entries.find(x => lifecycle(x.edit))
+  if (replaced || edits.some(lifecycle)) return stop('laterPath', (replaced || entries[0]).turn)
+  if (entries.length > limits.editsPerFile) return stop('historyLimit')
+  const spans = []
+  if (typeof current === 'string') {
+    const text = asLF(current), lines = kmLines(text)
+    for (const { edit, turn } of entries) {
+      const full = typeof edit.before === 'string' && typeof edit.after === 'string'
+      const blocks = full ? blocksFromText(edit.before, edit.after) : edit.blocks
+      const exact = full && asLF(edit.after) === text
+      budget.history -= lines.length * (exact ? 1 : blocks?.length || 1)
+      if (budget.history < 0 || !blocks || blocks.length > 1000) return stop('historyLimit')
+      for (const h of blocks) {
+        const matches = exact ? [h.j] : positions(lines,h)
+        if (spans.length + matches.length > limits.operations) return stop('historyLimit')
+        for (const from of matches) spans.push({from, to:from+h.now.length, turn})
+      }
+    }
+  }
+  return { turns, spans }
+}
+
+// Row indices are half-open. A gap has no rows, so protect its actual
+// boundary as well. Ordinary adjacent nonempty spans remain independent.
+function laterWriter(spans, from, length) {
+  const to = from + length
+  for (const s of spans) {
+    const gap = !length || s.from === s.to
+    if (gap ? from <= s.to && s.from <= to : from < s.to && s.from < to) return s.turn
+  }
+}
+
+function shiftLaterRanges(spans, actions) {
+  for (const span of spans) {
+    let shift = 0
+    for (const a of actions) {
+      if (a.selected && a.pos + a.block.now.length <= span.from)
+        shift += a.block.old.length - a.block.now.length
+    }
+    span.from += shift
+    span.to += shift
+  }
+}
+
 // src/engine
+
 
 
 // KMP returns the only exact match. -1 means absent and -2 ambiguous.
 // Do not "break ties" with recorded line numbers: a later edit may have moved it.
-function uniqueMatch(haystack, needle) {
+function uniqueMatch(haystack, needle, positions) {
   if (!needle.length || haystack.length < needle.length) return -1
   const fail = new Int32Array(needle.length)
   for (let i = 1, p = 0; i < needle.length; i++) {
@@ -1573,8 +1672,9 @@ function uniqueMatch(haystack, needle) {
     while (p && haystack[i] !== needle[p]) p = fail[p - 1]
     if (haystack[i] === needle[p]) p++
     if (p === needle.length) {
-      if (found >= 0) return -2
+      if (found >= 0 && !positions) return -2
       found = i - needle.length + 1
+      if (positions && positions.push(found) > limits.operations) return -2
       p = fail[p - 1]
     }
   }
@@ -1584,6 +1684,16 @@ function uniqueMatch(haystack, needle) {
 function anchored(lines, h, body) {
   const match = uniqueMatch(lines, h.left.concat(body, h.right))
   return match < 0 ? match : match + h.left.length
+}
+
+// All plausible matches can signal a later write. Only withhold an
+// inverse with this information. Never use it to authorize a change.
+function laterPositions(lines, h) {
+  const positions = []
+  uniqueMatch(lines, h.left.concat(h.now,h.right), positions)
+  if (positions.length) return positions.map(i=>i+h.left.length)
+  if (h.now.length) uniqueMatch(lines, h.now, positions)
+  return positions
 }
 
 // A later edit can hide a twin by changing even one context anchor. With
@@ -1611,12 +1721,37 @@ function mappedPosition(h, later) {
   return start + shift
 }
 
-function locate(h, lines, later, recorded) {
+// If all later edits inserted lines absent from *both* recorded versions,
+// removing just those novel lines from the comparison yields a unique
+// alignment. Never drop them from the actual file. Still guard overlaps.
+function onlyNovelInsertions(later,recorded,before) {
+  if (!later?.length || later.some(m=>m.old.length)) return false
+  const known=new Set(recorded)
+  for (const line of kmLines(asLF(before))) known.add(line)
+  return later.every(m=>m.now.every(line=>!known.has(line)))
+}
+
+function locate(h, lines, later, recorded,novel) {
   if (later && !later.length) return { pos: h.j }
+  if (novel) {
+    const pos=mappedPosition(h,later)
+    return pos<0 ? {reason:'overlap'} : {pos}
+  }
   const pos = anchored(lines, h, h.now)
   const restored = anchored(lines, h, h.old)
   if (pos === -2) return { reason: 'ambiguous' }
-  if (restored >= 0 && pos < 0) return { reason: 'already' }
+  if (restored >= 0 && pos < 0) {
+    // The earlier text (or an empty gap) may be present somewhere else.
+    // For a complete base, require evidence at this exact changed span.
+    if (later) {
+      const exact=later.some(m=>m.i===h.j && m.j===restored &&
+        m.old.length===h.now.length && m.now.length===h.old.length &&
+        m.now.every((line,i)=>line===h.old[i]))
+      if (!exact) return {reason:mappedPosition(h,later)<0?'overlap':'ambiguous'}
+    } else if (repeatedContext(lines,h,null) || !h.old.length && (!h.left.length || !h.right.length))
+      return {reason:'ambiguous'}
+    return { reason: 'already' }
+  }
   if (pos >= 0 && repeatedContext(lines, h, recorded)) return { reason: 'ambiguous' }
   // Text may have been restored in a different location. Re-inserting it
   // can silently duplicate a helper, import or entire paragraph.
@@ -1657,7 +1792,25 @@ function betweenAnchors(lines, h) {
   return { start, lines:lines.slice(start,end) }
 }
 
-function reverseStep(edit, live, skip, remove, budget) {
+// The three surrounding lines shown in a patch can themselves have been
+// edited later. Show their live text and flag dependencies for human review,
+// even if none of those lines would be removed. A deletion leaves a gap.
+function nearbyChanges(lines, later, start, size) {
+  const end = start + size, left = Math.max(0, start - 3), right = Math.min(lines.length, end + 3)
+  let close = false
+  const marked = new Set()
+  for (const m of later) {
+    const a = m.j, b = a + m.now.length
+    if (b <= start - 3 || a >= end + 3) continue
+    close = true
+    for (let i = Math.max(a, left); i < Math.min(b, right); i++) marked.add(i)
+  }
+  if (!close) return
+  const rows = (from, to) => lines.slice(from, to).map((line, i) => ({ line, later: marked.has(from+i) }))
+  return { left: rows(left, start), right: rows(end, right), highlighted: marked.size > 0 }
+}
+
+function reverseStep(edit, live, skip, remove, budget, guard) {
   const key = edit.id + ':0'
   const whole = (reason, proposed = live) => {
     const h = { old: kmLines(asLF(edit.before || '')), now: kmLines(asLF(edit.after || '')), i: 0, j: 0 }
@@ -1665,6 +1818,13 @@ function reverseStep(edit, live, skip, remove, budget) {
     return { text: selected ? proposed : live, actions: [action(key, edit.line, h, reason, selected, 0)] }
   }
   if (edit.unverifiedAdd) return whole('unverifiedAdd')
+  if (guard?.reason) {
+    const actions = edit.blocks?.length ?
+      edit.blocks.map((h,i)=>action(edit.id+':'+i, edit.line, h, guard.reason, false)) :
+      whole(guard.reason).actions
+    if (guard.by) for (const a of actions) a.protectedBy = guard.by
+    return { text:live, actions }
+  }
   if (edit.before === null) {
     if (live === undefined) return whole('unloaded')
     if (live === null) return whole('already')
@@ -1684,6 +1844,10 @@ function reverseStep(edit, live, skip, remove, budget) {
   if (edit.indexStatus==='inconsistent') return stop('inconsistentGit')
   if (edit.indexStatus==='already') return stop('already')
   if (blocks.length > 1000) return whole('complex')
+  if (guard?.spans.length) {
+    budget.history -= 2 * blocks.length * guard.spans.length
+    if (budget.history < 0) return stop('historyLimit')
+  }
   if (live === undefined || live === null) return stop(live === null ? 'missing' : 'unloaded')
   if (full && asLF(live) === asLF(edit.before)) return stop('already')
   let style = fileStyle(live)
@@ -1701,10 +1865,17 @@ function reverseStep(edit, live, skip, remove, budget) {
   budget.units -= Math.max(lines.length, recorded?.length || 0) * (same ? 1 : blocks.length)
   if (budget.units < 0) return stop('complex')
   const later = full ? (same ? [] : differences(recorded, lines)) : null
+  const novel=onlyNovelInsertions(later,recorded,edit.before)
   const actions = blocks.map((h, i) => {
     const id = edit.id + ':' + i
-    const { pos, reason = '' } = locate(h, lines, later, recorded)
+    const { pos, reason = '' } = locate(h, lines, later, recorded,novel)
+    const by = !reason && guard && laterWriter(guard.spans, pos, h.now.length)
+    if (by) return { ...action(id, edit.line, h, 'laterWrite', false, pos), protectedBy:by }
     const a = action(id, edit.line, h, reason, !skip.has(id), pos)
+    if (!reason && later?.length) {
+      const context = nearbyChanges(lines, later, pos, h.now.length)
+      if (context) { a.nearby = true; a.context = context }
+    }
     if (reason === 'overlap') a.excerpt = betweenAnchors(lines,h)
     return a
   })
@@ -1735,14 +1906,15 @@ function reverseStep(edit, live, skip, remove, budget) {
 
 // files.get(path): string = actual bytes decoded as UTF-8, null = confirmed
 // missing, undefined = not loaded. Never infer absence from a missing upload.
-function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadable = new Set() } = {}) {
-  const grouped = new Map(), budget = { units: 8_000_000 }
+function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadable = new Set(), session } = {}) {
+  const grouped = new Map(), budget = { units: 8_000_000, history: 8_000_000 }
   for (const edit of turn.edits) {
     if (!safePath(edit.path)) throw new Error('unsafe')
     if (!grouped.has(edit.path)) grouped.set(edit.path, [])
     grouped.get(edit.path).push(edit)
   }
   if (uniquePaths(grouped.keys()).size) throw new Error('collision')
+  const later = followingRecords(session,turn,grouped)
   const output = []
   for (const [path, edits] of grouped) {
     const current = unreadable.has(path) ? undefined : files.get(path)
@@ -1755,15 +1927,21 @@ function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadabl
     }
     let proposed = current, separated = false
     const actions = []
+    const guard = laterRanges(later.get(path), edits, current, budget, laterPositions)
     // Reverse chronologically so A→B→C in one turn unwinds C→B→A.
     for (let i = edits.length - 1; i >= 0; i--) {
       const edit = edits[i]
       // A recreated file can share lines with the earlier file at this path.
       // Do not apply old edits across a held creation or replacement.
-      const step = reverseStep(edit, separated ? undefined : proposed, skip, remove, budget)
+      const step = reverseStep(edit, separated ? undefined : proposed, skip, remove, budget, guard)
+      if (i > 0 && guard?.spans?.length && step.text !== proposed && !separated)
+        shiftLaterRanges(guard.spans, step.actions)
       // A later write may already have been unwound to an intermediate state.
       // Such an excerpt would be misleading if labelled as the current file.
-      if (proposed !== current) for (const a of step.actions) delete a.excerpt
+      if (proposed !== current) for (const a of step.actions) {
+        delete a.excerpt
+        delete a.context
+      }
       if (separated) for (const a of step.actions) a.reason = 'boundary'
       if (unreadable.has(path)) for (const a of step.actions) a.reason = 'readFailed'
       if (!separated) proposed = step.text
@@ -1772,13 +1950,15 @@ function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadabl
       actions.unshift(...step.actions)
     }
     const patch = current !== proposed ? filePatch(path, current, proposed) : ''
-    output.push({ path, current, proposed, edits, actions, patch, ...patchCounts(patch) })
+    output.push({ path, current, proposed, edits, actions, patch, ...patchCounts(patch),
+      ...(guard ? { laterTurns:guard.turns } : {}) })
   }
   const all = output.flatMap(f => f.actions)
   return {
     files: output, patch: output.map(f => f.patch).join(''),
     changed: output.filter(f => f.patch).length,
     selected: all.filter(a => a.selected).length,
+    nearby: all.filter(a => a.selected && a.nearby).length,
     available: all.filter(a => !a.reason).length,
     blocked: all.filter(a => a.reason && a.reason !== 'already').length,
     already: all.filter(a => a.reason === 'already').length
@@ -1838,9 +2018,14 @@ function receipt(session, turn, plan) {
     ...(session.onePath ? {scope:'one-path'} : {}),
     files: plan.files.map(f => ({
       path: f.path,
+      ...(f.laterTurns ? {laterTurns:f.laterTurns} : {}),
       ...(f.edits[0]?.indexStatus ? {gitObjects:f.edits[0].indexStatus} : {}),
       action: !f.patch ? 'unchanged' : f.current === null ? 'restore' : f.proposed === null ? 'remove' : 'edit',
-      blocks: f.actions.map(a => ({ record: a.line, state: a.reason || (a.selected ? 'selected' : 'skipped') }))
+      blocks: f.actions.map(a => ({
+        record: a.line, state: a.reason || (a.selected ? 'selected' : 'skipped'),
+        ...(a.protectedBy ? {protectedBy:a.protectedBy} : {}),
+        ...(a.nearby ? {nearby:true} : {})
+      }))
     }))
   }
 }
@@ -2599,12 +2784,16 @@ function why(reason) {
     noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
-    inconsistentGit: ['Current bytes match the recorded Git result, but the inverse does not match its original. Check the patch.', '当前文件与补丁的目标版本一致，但还原结果与原版本不符，请检查补丁。'],
+    inconsistentGit: ['The recorded result matches its Git ID, but the reconstructed earlier version does not. Check the patch.', '补丁的目标版本已核实，但还原结果与原版本不符，请检查补丁。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],
     unverifiedAdd: ['An existing file may have been overwritten. Deletion is blocked. You can save the logged copy.', '这条新增记录也可能来自覆盖已有文件。已禁止删除，可下载日志中的副本。'],
     boundary: ['This earlier change may belong to a different file at the same path. Left untouched.', '同一路径的文件可能已被替换，已保留较早的改动。'],
+    laterPath: ['A later write and a creation, deletion or overwrite share this path. Kept the current state.', '这一路径有后续写入，还发生过新建、删除或覆盖。已保留当前状态。'],
+    interleaved: ['Turn records are interleaved on this path. Review the file history.', '这一文件的不同轮次交错写入，请核对文件历史。'],
+    laterWrite: ['This matches a later recorded change. Kept the current text.', '这里与后续写入记录相符，已保留当前内容。'],
+    historyLimit: ['Too many later edits to check within the review limit. Left untouched.', '后续修改超出比对上限，已保留。'],
     changedCreation: ['This new file changed later. Removal blocked.', '新文件后来又被修改，已禁止移除。'],
     recreated: ['Another file now occupies this path. Kept it.', '同一路径已有其他内容，已保留。'],
     unloaded: ['Load the current file to compare.', '请载入当前文件进行比较。'],
@@ -2639,7 +2828,7 @@ function why(reason) {
 }
 function codeLine(text, type = ' ') {
   const raw = text.endsWith('\n') ? text.slice(0, -1).replace(/\r$/, '') : text
-  return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : '') +
+  return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : type === '=' ? 'later' : '') +
     '"><i>' + esc(type) + '</i><span>' + esc(displayText(raw.slice(0, 1600))) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
 }
 function renderPatch(patch) {
@@ -2694,7 +2883,7 @@ function timeline(index) {
 function renderDemo() {
   stopMotion()
   const live = demo.conflict ? DEMO.conflict : DEMO.current
-  demoPlan = planTurn(sample.turns[demo.index], new Map([[DEMO_NAME, live]]), { skip: demo.skip })
+  demoPlan = planTurn(sample.turns[demo.index], new Map([[DEMO_NAME, live]]), { session:sample, skip:demo.skip })
   const scene = demo.tab === 'scene'
   const card = document.getElementById('main')
   const count = demoPlan.selected
@@ -2862,13 +3051,21 @@ async function versionFile(field,file) {
     if (el('relativeName').value==='example.txt') el('relativeName').value=file.name
   } catch (e) { problem(why(e.message)) }
 }
-function fillExample() {
+function nearbyExample(open) {
+  const path = 'theme.css'
+  const before = '.hero {\n  color: teal;\n  margin: 8px;\n}\n'
+  const after = before.replace('teal','gray')
+  const current = after.replace('8px','24px')
+  if (open) {
+    const session=compareVersions(path,before,after)
+    session.example=true
+    return getReview(session,new Map([[path,current]]))
+  }
   uploaded.clear()
-  el('relativeName').value = 'theme.css'
-  const old = '.hero {\n  color: teal;\n  margin: 8px;\n}\n'
-  el('before').value = old
-  el('after').value = old.replace('teal','gray')
-  el('currentVersion').value = el('after').value.replace('8px','24px')
+  el('relativeName').value = path
+  el('before').value = before
+  el('after').value = after
+  el('currentVersion').value = current
 }
 function runVersions() {
   const path = el('relativeName').value.trim()
@@ -2885,7 +3082,7 @@ function runVersions() {
 // web/finder
 // A single session can be searched offline. --recent also supplies a
 // bounded set of other sessions whose recorded roots matched this project.
-function findDialog() {
+function findDialog(path = '') {
   const r = review
   if (!r) return
   const local = r.catalog.length
@@ -2895,7 +3092,8 @@ function findDialog() {
     if (r.recent.limited) notes.push(L('Large or older sessions may be missing.','较大或较早的会话可能未列出。'))
     if (r.recent.skipped) notes.push(quantity(r.recent.skipped,'log skipped','logs skipped','份日志已跳过'))
   }
-  dialog(L('Find a turn','查找改动轮次'),
+  dialog(path?L('File history','文件历史'):L('Find a turn','查找改动轮次'),
+    (path?'<p class="history-path"><bdi>'+esc(path)+'</bdi></p>':'')+
     '<div class="find-field">' + icon('search',18) + '<input id="query" type="search" maxlength="200" ' +
     aria(hint) + ' placeholder="' + hint + '" autocomplete="off" autocapitalize="none" spellcheck="false"></div>' +
     '<div class="find-summary"><span id="find-count" role="status"></span><span>' +
@@ -2903,8 +3101,11 @@ function findDialog() {
     '<div class="find-results" id="matches"></div>' +
     (notes.length ? '<div class="warnings">' + esc(notes.join(' ')) + '</div>' : '') +
     '<div class="find-tip">' + icon('lock',14) +
+    (path?L('Only loaded records appear. Later-write checks use the selected session only.',
+      '仅显示已载入的记录。判断后续写入时只使用选中会话中的记录。'):
     L('Local search uses the first 100 characters of a request and its file paths.',
-      '仅在本机检索，使用需求开头的 100 个字符和文件路径。') + '</div>', 'finder')
+      '仅在本机检索，使用需求开头的 100 个字符和文件路径。')) + '</div>', 'finder')
+  el('query').exactPath = path
   el('query').addEventListener('input',showMatches)
   showMatches()
   el('query').focus()
@@ -2912,7 +3113,9 @@ function findDialog() {
 
 function showMatches() {
   const r = review
-  const {results, count} = findTurns(r.rows, el('query').value)
+  const exact = el('query').exactPath
+  const rows = exact ? r.rows.filter(row=>row.paths.includes(exact)) : r.rows
+  const {results, count} = findTurns(rows, el('query').value)
   const countText = quantity(count,'turn','turns','轮改动')
   el('find-count').textContent = count > results.length ?
     L('Showing '+results.length+' of '+count+' · refine to see more',
@@ -2921,8 +3124,11 @@ function showMatches() {
   box.innerHTML = results.map(({group,index,paths,time,file}) => {
     const s = r.catalog[group], t = s.turns[index]
     const current = r.session===s && r.index===index
+    if (exact) file=paths.indexOf(exact)
+    const later = exact && s===r.session && r.plan.files[r.file].laterTurns?.includes(t.number)
     const label = s.source + (r.catalog.length>1 ? ' · '+L('Session ','会话 ')+(group+1) : '') +
-      ' · '+L('Turn '+t.number,'第 '+t.number+' 轮')
+      ' · '+L('Turn '+t.number,'第 '+t.number+' 轮') +
+      (later?L(' · later write',' · 后续写入'):current&&exact?L(' · selected',' · 当前选择'):'')
     const title = t.title || quantity(paths.length,'edited file','edited files','个文件有改动')
     return button('pick','<span class="match-meta"><span>' + esc(label) + '</span><span>' + esc(time) +
       '</span></span><strong dir="auto">' + esc(title) + '</strong>' +
@@ -3430,7 +3636,7 @@ function importDialog(paste = false) {
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
     '<b>Gemini CLI</b><code>~/.gemini/tmp/&lt;project&gt;/chats/session-*</code>' +
     '<b>OpenCode</b><code>opencode session export &lt;id&gt; &gt; session.json</code>' +
-    '<b>Git</b><code>git show --format= --no-color --full-index HEAD &gt; turn.patch</code>' +
+    '<b>Git</b><code>git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD &gt; turn.patch</code>' +
     '<p>' + L('Windows: replace ~ with %USERPROFILE%. On macOS press ⌘⇧G in the file dialog.',
       'Windows 下用 %USERPROFILE% 替换 ~。macOS 文件对话框按 ⌘⇧G 输入路径。') + '</p></div></details>' +
     '<details><summary>' + L('Original project path (optional)','原始项目路径（可选）') + '</summary><label for="root">' +
@@ -3445,13 +3651,14 @@ function howDialog() {
     L('KeepMine reads successful file edits from a local coding session, or uses an explicit Git diff. No prior hook or extra commit is needed.',
       '读取本地会话里成功的文件编辑记录，或直接使用 Git 差异。无需事先安装钩子或额外提交。') + '</p></li><li><b>' +
     L('Compare with today’s files','比对当前文件') + '</b><p>' +
-    L('With a full copy it compares three versions. With only a patch it looks for an exact, unique match including context. Ambiguous or overlapping changes are held.',
-      '有完整副本时对比三个版本，只有补丁时精确匹配包含上下文的片段。无法唯一定位或有冲突的部分会保留。') + '</p></li><li><b>' +
+    L('Full copies enable a three-way check. Partial patches need unique context. A later write in the same log can protect matching text even if it looks unchanged.',
+      '有完整副本时对比三个版本，只有补丁时精确匹配上下文。同一会话后来又写回相同文字时，后续记录也能帮助保护它。') + '</p></li><li><b>' +
     L('Choose changes and export','逐项选择并导出') + '</b><p>' +
     L('Review the resulting patch or download a ZIP of proposed files. The app never writes to your project. Check and test the patch in a copy.',
       '核对结果补丁，或下载包含建议文件的 ZIP。应用不会写入原项目。请在副本中验证补丁。') +
     '</p></li></ol><div class="dialog-buttons">' + button('sample',L('Inspect demo files','检查演示文件'),'btn') +
     button('workspace',L('14-file example','14 文件示例'),'btn') +
+    button('rewrites',L('Repeated writes','重复写入示例'),'btn') +
     button('open',icon('open')+L('Open session','打开会话'),'btn black') + '</div>')
 }
 function privacyDialog() {
@@ -3483,6 +3690,9 @@ function cliDialog() {
     L('Pipe a text diff for a trusted commit directly from Git. Review all changes in the commit.',
       '直接从 Git 传入可信提交的文本差异。请确认这次提交中的所有改动。')+'</p>'+
     codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | '+COMMAND+' --session -') +
+    '<p>'+L('Changed the file again? With one trusted path, you can include both complete versions. Replace src/app.ts and keep the diff private.',
+      '文件后来又改过？可以只选一个可信路径，带上两个完整版本。请替换 src/app.ts，并妥善保管差异内容。')+'</p>'+
+    codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 HEAD -- src/app.ts | '+COMMAND+' --session -') +
     '<p>'+L('Inspect recent local counters without opening any project files.',
       '仅检查最近的本地计数，不打开项目文件。')+'</p>'+codeBox(COMMAND+' --usage --latest')+'</details>'+
     '<div class="privacy-note">' + icon('lock') + L('No agent hooks. No repository writes.', '不安装钩子，不写入仓库。') + '</div>')
@@ -3492,6 +3702,11 @@ function openWorkspaceSample() {
   const s=parseSession(fixture.log)
   s.example=true
   getReview(s,fixture.files,1)
+}
+function openRewritesSample() {
+  const session=parseSession(DEMO.rewrites)
+  session.example=true
+  getReview(session,new Map([['theme.css',DEMO.theme]]),1)
 }
 function getReview(session, files = new Map(), turnNumber, recent, skipped) {
   if (session===sample) session = { ...sample, example:true, warnings:{...sample.warnings} }
@@ -3608,6 +3823,15 @@ function renderReview(recompute=true) {
   r.file = Math.min(r.file, p.files.length - 1)
   const f = p.files[r.file]
   r.seen.add(f.path)
+  const manual=s.source==='Three versions', git=s.source==='Git patch'
+  const sourceName=manual?L('Three versions','三个版本'):git?L('Git patch','Git 补丁'):s.source
+  const title=manual?L('Compare versions','对比三个版本'):git?L('Review a Git change','审阅 Git 改动'):L('Undo a turn','按轮次撤回')
+  const historyLabel=manual||git?L('Input','输入'):L('Edit history','修改历史')
+  const records=r.rows.filter(row=>row.paths.includes(f.path)).length
+  const history=records>1?'<div class="history-link"><span>'+
+    quantity(records,'turn on this file','turns on this file','轮涉及此文件')+
+    (f.laterTurns?.length?' · '+quantity(f.laterTurns.length,'later turn','later turns','轮后续写入'):'')+
+    '</span>'+button('fileHistory',icon('history',14)+L('File history','文件历史'),'text-btn')+'</div>':''
   const isLoaded = f.current !== undefined
   const original = f.edits.find(e => typeof e.before === 'string')
   const snapshot = [...f.edits].reverse().find(e => typeof e.after === 'string')
@@ -3615,18 +3839,19 @@ function renderReview(recompute=true) {
     const number = L('Turn ','第 ') + entry.number + L('',' 轮')
     const date = localTime(entry.stamp) ? ' · ' + localTime(entry.stamp) : ''
     return '<option value="' + i + '" ' + (r.index===i?'selected':'') + '>' +
-      esc(number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
+      esc(manual?entry.edits[0].path:git?sourceName+' · '+quantity(p.files.length,'file','files','个文件'):
+        number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
   }).reverse().join('')
-  const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(s.source) +
+  const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(sourceName) +
     (r.catalog.length>1 ? ' · ' + L('Session ','会话 ') + (r.catalog.indexOf(s)+1) : '') +
     (s.example?' · '+L('Synthetic example','模拟示例'):'') +
     (s.onePath?' · '+L('Single path','限定单个路径'):'') +
     ' <span>·</span> ' + L('Read-only review','只读审阅') + '</div><h1>' +
-     L('Undo a turn','按轮次撤回') + '</h1></div><div class="tool-row">' +
-    button('open',icon('open')+L('Switch session','切换会话'),'btn') +
+     title + '</h1></div><div class="tool-row">' +
+    button('open',icon('open')+(manual||git?L('Open another','切换输入'):L('Switch session','切换会话')),'btn') +
     button('folder',icon('open')+L('Load project folder','载入项目文件夹'),'btn black') +
-    '</div></section><div class="toolbar"><label for="turns">' + L('Edit history','修改历史') + '</label>' +
-    '<select id="turns" dir="auto" aria-label="' + L('Edit history','修改历史') + '">' + choices + '</select>' +
+    '</div></section><div class="toolbar"><label for="turns">' + historyLabel + '</label>' +
+    '<select id="turns" dir="auto" aria-label="' + historyLabel + '"'+(manual||git?' disabled':'')+'>' + choices + '</select>' +
     (r.rows.length>1 || r.recent ? button('find',icon('search')+'<span>'+L('Find turn','查找轮次')+'</span>',
       'btn find-turn',aria(L('Find turn (/)','查找轮次 (/)'))) : '') +
     '<input type="file" id="folder" hidden webkitdirectory multiple><input type="file" id="current" hidden></div>' +
@@ -3635,6 +3860,9 @@ function renderReview(recompute=true) {
   if (f.edits[0]?.indexStatus==='different') body+='<p class="caution">'+
     L('This file has different bytes from both Git versions. Only unique context matches can be proposed.',
       '当前文件与补丁的前后版本字节均不同，只会建议可根据上下文唯一定位的改动。')+'</p>'
+  if (f.edits[0]?.indexStatus==='wholeDiff') body+='<p class="context-base">'+icon('checkCircle',16)+
+    L('Both versions in the diff match their Git IDs. Checking later edits against the current file.',
+      '补丁包含的两个版本都已核对 Git 对象 ID，已与当前文件比对后续改动。')+'</p>'
   if (f.edits[0]?.indexStatus==='unavailable') body+='<p class="caution">'+
     L('This browser could not check Git object IDs. Using exact context matches.',
       '此浏览器无法校验 Git 对象 ID，将按上下文精确匹配。')+'</p>'
@@ -3661,15 +3889,26 @@ function renderReview(recompute=true) {
       const added = f.edits.find(e => e.id === +a.id.split(':')[0])?.before === null
       const status = available ? checked ? L('In patch','已选中') : L('Skipped','未选中') :
         a.reason === 'already' ? L('Unchanged','无需变更') : L('Held','已保留')
+      const next = a.protectedBy && r.rows.find(row => r.catalog[row.group]===s &&
+        s.turns[row.index].number===a.protectedBy && row.paths.includes(f.path))
+      const jump = next ? button('pick',L('See turn '+a.protectedBy,'查看第 '+a.protectedBy+' 轮')+icon('arrow',14),
+        'text-btn','data-group="'+next.group+'" data-i="'+next.index+'" data-file="'+next.paths.indexOf(f.path)+'"') : ''
       const info = !available ? '<div class="block-note">' + icon(a.reason==='already'?'check':'lock',15) +
         '<span>' + esc(why(a.reason)) + '</span>' + (a.reason === 'held' ?
-        button('remove',L('Review removal','审阅移除操作'),'text-btn',key) : '') + '</div>' :
+        button('remove',L('Review removal','审阅移除操作'),'text-btn',key) : jump) + '</div>' :
         (added ? '<div class="block-note">' + icon('warn') + L('This patch removes a file.','此补丁将移除文件。') +
         button('hold',L('Keep file','保留此文件'),'text-btn',key) + '</div>' : '')
       const take = h.old.length && !checked ? button('copyEarlier',icon('copy',13) + L('Copy earlier text','复制原文'),
         'text-btn copy-earlier',key) : ''
       const rows = (list, type) => list.slice(0,100).map(text => codeLine(text,type)).join('') +
         (list.length > 100 ? '<span class="patch-head">' + esc(why('truncated')) + '</span>' : '')
+      const around = side => a.context ? a.context[side].map(r => codeLine(r.line,r.later?'=':' ')).join('') :
+        rows(side==='left'?h.left?.slice(-2)||[]:h.right?.slice(0,2)||[],' ')
+      const nearby = a.nearby ? '<p class="nearby-note">' + (a.context?.highlighted ?
+        L('= marks nearby lines edited later. This change keeps those lines. Check that they still work together.',
+          '等号标出附近后来改过的行。这一项会保留它们，请检查前后逻辑是否仍然一致。') :
+        L('This change is close to a later edit. Check both together in the final patch.',
+          '附近还有后续改动，请在最终补丁中一起核对。')) + '</p>' : ''
       const excerpt = a.excerpt ? '<div class="held-context"><strong>' +
         L('Current file · line ','当前文件 · 第 ') + (a.excerpt.start+1) + L('',' 行') +
         '</strong>' + (a.excerpt.lines.length ? '<pre class="patch" dir="ltr" tabindex="0">' +
@@ -3680,8 +3919,8 @@ function renderReview(recompute=true) {
           status,'select-block '+(checked?'on':''), key+' aria-pressed="'+checked+'" '+(!available?'disabled':'')) + take +
         '<code>' + (a.pos!==undefined ? L('Line ','行 ') + (a.pos+1)+' · ' : '') +
         (s.source==='Git patch' ? 'Git' : s.source==='Three versions' ? L('Manual','手动指定') : L('Record ','记录 ') + a.line) + '</code></div>' +
-        '<pre class="patch" dir="ltr" tabindex="0">' + rows(h.left?.slice(-2) || [],' ') +
-        rows(h.now,'-') + rows(h.old,'+') + rows(h.right?.slice(0,2)||[],' ') + '</pre>' + excerpt + info + '</article>'
+        '<pre class="patch" dir="ltr" tabindex="0">' + around('left') +
+        rows(h.now,'-') + rows(h.old,'+') + around('right') + '</pre>' + nearby + excerpt + info + '</article>'
     }).join('')
     if (f.actions.length > maxVisible) body += button('more', L('Show more changes','显示更多改动')+' ('+maxVisible+'/'+f.actions.length+')','btn')
   } else if (r.tab === 'result' || r.tab === 'live') {
@@ -3694,8 +3933,8 @@ function renderReview(recompute=true) {
     L('No patch for this file.','此文件没有补丁。') + '</p>'
   const tabs = [['blocks',L('Changes','可撤回项')],['live',L('Current','当前')],['result',L('Result','结果文件')],['diff',L('Patch','补丁')]]
   const snapshots = (original || snapshot) ? '<div class="snapshots">' +
-    '<span>' + (f.edits[0]?.indexStatus==='matched' ?
-      L('Both Git object IDs match','已核对两个 Git 对象 ID') : L('Logged copies','日志中的副本')) + '</span>' +
+    '<span>' + (['matched','wholeDiff'].includes(f.edits[0]?.indexStatus) ?
+      L('Both Git object IDs match','已核对两个 Git 对象 ID') : manual||git?L('Input copies','输入副本'):L('Logged copies','日志中的副本')) + '</span>' +
     (original ? button('original',icon('download',14)+L('Before','修改前'),'text-btn','data-n="'+original.id+'"') : '') +
     (snapshot ? button('snapshot',icon('download',14)+L('After','修改后'),'text-btn','data-n="'+snapshot.id+'"') : '') +
     '</div>' : ''
@@ -3704,9 +3943,9 @@ function renderReview(recompute=true) {
   main.innerHTML = header + '<section class="desk">'+fileList(r)+'<div class="review-panel">' +
     '<div class="file-title">' + icon('file') + '<bdi>'+esc(f.path)+'</bdi>' +
     (isLoaded ? button('current',icon('open',14)+L('Reload','重新载入'),'text-btn'): '') +
-    '</div><div class="tabbar"><div class="segment">' +
+    '</div>'+history+'<div class="tabbar"><div class="segment">' +
     tabs.map(([key,name]) => button('tab',name,r.tab===key?'active':'','data-tab="'+key+'" aria-pressed="'+(r.tab===key)+'"')).join('') +
-    '</div>' + (r.tab==='blocks' ? '<small>' + L('− agent  /  + earlier','− AI 改动  /  + 原内容') + '</small>' : '') +
+    '</div>' + (r.tab==='blocks' ? '<small>' + L('− after  /  + before','− 修改后  /  + 修改前') + '</small>' : '') +
     '</div><div class="block-list">' + body + '</div>' + snapshots + '</div>' +
     '<div class="desk-bottom"><div><b>' + summary + '</b><span>' +
     (p.blocked ? quantity(p.blocked,'item held','items held','项已保留') : L('No held items','无保留项')) + '</span></div>' +
@@ -3727,6 +3966,8 @@ function exportDialog() {
     '<p>' + (review ? '' : L('Demo files only. ', '仅含演示文件。')) +
     quantity(p.changed,'file','files','个文件') + ' · ' +
     quantity(p.selected,'change','changes','处修改') + ' · ' + quantity(p.blocked,'item held','items held','项已保留') + '</p>' +
+    (p.nearby?'<p class="caution">'+quantity(p.nearby,'selected change near later edits','selected changes near later edits',
+      '处选中内容靠近后续改动')+L('. Test them together.','，请一起测试。')+'</p>':'')+
     (hiddenChanges?'<p class="caution">'+quantity(hiddenChanges,'selected file outside the current filter',
       'selected files outside the current filter','个选中文件不在当前筛选范围内')+'</p>':'')+
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
@@ -3777,12 +4018,14 @@ function dispatch(buttonEl) {
   switch (key) {
     case 'usage': return showUsage()
     case 'find': return findDialog()
+    case 'fileHistory': return findDialog(review.plan.files[review.file].path)
+    case 'rewrites': return openRewritesSample()
     case 'pick': return chooseTurn(+data.group,+data.i,+data.file)
     case 'open': return importDialog()
     case 'paste': return importDialog(true)
     case 'three': return threeDialog()
     case 'versionFile': return el('use-'+data.field).click()
-    case 'fillExample': return fillExample()
+    case 'fillExample': return nearbyExample(false)
     case 'compareVersions': return runVersions()
     case 'readPaste': return readSession(el('paste').value)
     case 'workspace': return openWorkspaceSample()
@@ -3939,6 +4182,8 @@ if (bootText !== 'null') {
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
 else if (location.hash === '#workspace') openWorkspaceSample()
+else if (location.hash === '#nearby') nearbyExample(true)
+else if (location.hash === '#rewrites') openRewritesSample()
 else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()

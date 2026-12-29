@@ -39,7 +39,7 @@ function timeline(index) {
 function renderDemo() {
   stopMotion()
   const live = demo.conflict ? DEMO.conflict : DEMO.current
-  demoPlan = planTurn(sample.turns[demo.index], new Map([[DEMO_NAME, live]]), { skip: demo.skip })
+  demoPlan = planTurn(sample.turns[demo.index], new Map([[DEMO_NAME, live]]), { session:sample, skip:demo.skip })
   const scene = demo.tab === 'scene'
   const card = document.getElementById('main')
   const count = demoPlan.selected

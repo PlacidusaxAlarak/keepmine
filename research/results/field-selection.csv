@@ -1,0 +1,13 @@
+repo,history_window,single_parent_1_to_16,no_eligible_file,pairs_screened,pairs_used
+openai/codex,60,58,0,10,10
+anomalyco/opencode,60,47,0,10,10
+google-gemini/gemini-cli,40,37,0,10,10
+microsoft/vscode,60,54,1,12,10
+zed-industries/zed,60,55,0,10,10
+vitejs/vite,60,52,1,10,10
+cli/cli,60,39,7,10,10
+docker/compose,60,60,1,10,10
+pnpm/pnpm,60,44,0,10,10
+immich-app/immich,60,59,4,10,10
+neovim/neovim,60,54,0,10,10
+vercel/next.js,60,48,0,10,10

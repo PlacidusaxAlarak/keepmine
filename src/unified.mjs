@@ -149,9 +149,16 @@ export function parseGitPatch(text) {
       const indexes=lines.slice(0,header).filter(s=>s.startsWith('index '))
       if (indexes.length>1) throw new Error('badPatch')
       const ids=/^index ([0-9a-f]{40}|[0-9a-f]{64})\.\.([0-9a-f]{40}|[0-9a-f]{64})(?: 100(?:644|755))?\r?$/.exec(indexes[0] || '')
-      if (ids && ids[1].length===ids[2].length)
-        edits.push({path,blocks,gitObjects:[ids[1],ids[2]]})
-      else edits.push({path,blocks})
+      if (ids && ids[1].length===ids[2].length) {
+        const edit={path,blocks,gitObjects:[ids[1],ids[2]]}
+        // A single hunk starting at zero may contain the complete file.
+        // This is only a candidate until the result and original IDs match.
+        if (groups.length===1 && !groups[0].i && !groups[0].j) {
+          edit.contextResult=groups[0].rows.filter(r=>r.tag!=='-')
+            .map(r=>r.crlf?r.line.replace(/\n$/,'\r\n'):r.line).join('')
+        }
+        edits.push(edit)
+      } else edits.push({path,blocks})
     }
   }
   if (!edits.length || new Set(edits.map(e => e.path)).size !== edits.length) throw new Error('badPatch')

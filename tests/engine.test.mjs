@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { parseHunks, parseGitPatch } from '../src/unified.mjs'
 import { differences, filePatch, kmLines } from '../src/diff.mjs'
 import { planTurn } from '../src/engine.mjs'
+import { scratchGitEnv } from '../scripts/scratch-git.mjs'
 
 function check(before, after, live, opts) {
   const entry = { id: 1, path: 'a.txt', line: 1, before, after }
@@ -26,6 +27,29 @@ test('a different later edit to the same line blocks the inverse', () => {
   const f = check('let x = 1\n', 'let x = 2\n', 'let x = 3\n')
   assert.equal(f.actions[0].reason, 'overlap')
   assert.equal(f.patch, '')
+})
+test('flag a later edit within three context lines and show current neighbours', () => {
+  const A='head\na\nb\nc\nold\ne\nf\ng\nend\n', B=A.replace('old','new')
+  const C=B.replace('c\n','changed\n').replace('g\n','manual\n')
+  const f=check(A,B,C)
+  const {nearby,context}=f.actions[0]
+  assert.equal(nearby,true)
+  assert.deepEqual(context.left.at(-1),{line:'changed\n',later:true})
+  assert.deepEqual(context.right.at(-1),{line:'manual\n',later:true})
+  assert.deepEqual(context.right[0],{line:'e\n',later:false})
+  assert.equal(f.proposed,C.replace('new','old'))
+  assert.equal(check(A,B,B.replace('end','edited')).actions[0].nearby,undefined)
+  const gap=check(A,B,B.replace('e\n','')).actions[0]
+  assert.equal(gap.nearby,true)
+  assert.equal(gap.context.highlighted,false)
+  const edits=[{path:'x',id:1,before:A,after:B}]
+  const files=new Map([['x',C]])
+  assert.equal(planTurn({edits},files).nearby,1)
+  assert.equal(planTurn({edits},files,{skip:new Set(['1:0'])}).nearby,0)
+  edits.push({path:'x',id:2,before:C,after:C+'last\n'})
+  const interim=planTurn({edits},new Map([['x',C+'last\n']])).files[0].actions[0]
+  assert.equal(interim.nearby,true)
+  assert.equal(interim.context,undefined)
 })
 test('a changed hunk does not bury a separate good hunk', () => {
   const f = check('red\n-\nblue\n', 'hot\n-\ncold\n', 'hot\n-\nmanual\n')
@@ -102,8 +126,9 @@ test('malformed or unsafe git patches are rejected', () => {
 test('Git applies output to a real worktree while leaving the index alone', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'keepmine-git-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
-  const git = (args, input) => execFileSync('git', args, { cwd, input, encoding: 'utf8' })
-  git(['init', '-q'])
+  const env = scratchGitEnv(cwd)
+  const git = (args, input) => execFileSync('git', args, { cwd, env, input, encoding: 'utf8' })
+  git(['init', '-q', '--template='])
   git(['config', 'core.autocrlf', 'false'])
   const cases = [
     ['test.js', 'before\n', 'after\n'],
@@ -289,4 +314,30 @@ test('one repeated anchor and a changed twin are enough to hold a possible wrong
       assert.equal(f.patch,'')
     }
   }
+})
+
+test('unique later insertions can disambiguate repeated regions without overriding later writes',()=>{
+  const block='a\nb\nc\n'
+  const after=block.repeat(3)
+  const before=block+'a\nold\nc\n'+block
+  const current='intro\n'+block+'between\n'+block.repeat(2)+'tail\n'
+  const f=check(before,after,current)
+  assert.equal(f.proposed,'intro\n'+block+'between\na\nold\nc\n'+block+'tail\n')
+  assert.equal(check(before,after,after+'old\n').patch,'')
+  assert.equal(check(before,after,after+'b\n').patch,'')
+  const inner=check('one\nold\nend\n','one\nnew-a\nnew-b\nend\n','one\nnew-a\nmy addition\nnew-b\nend\n')
+  assert.equal(inner.patch,'')
+  assert.equal(inner.actions[0].reason,'overlap')
+})
+
+test('an empty gap in another copy cannot be used to report an interrupted insertion as already undone',()=>{
+  const left='open\nleft\ninside\n',right='end\nright\nclose\n'
+  const before=left+right+'divider\n'+left+right
+  const after=left+'first\nsecond\n'+right+'divider\n'+left+right
+  const live=left+'first\nmy new work\nsecond\n'+right+'different\n'+left+right
+  const file=check(before,after,live)
+  assert.equal(file.actions[0].reason,'overlap')
+  assert.equal(file.patch,'')
+  const clean=check('start\nold\nend\ntail\n','start\nnew\nend\ntail\n','start\nold\nend\ntail\nmore\n')
+  assert.equal(clean.actions[0].reason,'already')
 })

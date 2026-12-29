@@ -7,12 +7,14 @@ import { tmpdir } from 'node:os'
 import { parseGitPatch } from '../src/unified.mjs'
 import { planTurn } from '../src/engine.mjs'
 import { parseSession } from '../src/parse.mjs'
+import { scratchGitEnv } from '../scripts/scratch-git.mjs'
 
 function repo(t) {
   const root=realpathSync(mkdtempSync(join(tmpdir(),'keepmine-input-')))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
-  const git=(args,input)=>execFileSync('git',['-c','core.autocrlf=false','-c','core.whitespace=cr-at-eol',...args],{cwd:root,input,encoding:'utf8'})
-  git(['init','-q'])
+  const env=scratchGitEnv(root)
+  const git=(args,input)=>execFileSync('git',['-c','core.autocrlf=false','-c','core.whitespace=cr-at-eol',...args],{cwd:root,env,input,encoding:'utf8'})
+  git(['init','-q','--template='])
   return {root,git}
 }
 const pipePatch=(input,...args)=>spawnSync(process.execPath,['bin/keepmine.mjs','--session','-',...args],{input,encoding:'utf8'})
@@ -81,7 +83,7 @@ test('stdin accepts only a bounded UTF-8 Git patch and never treats JSON as a se
   assert.equal(pipePatch(body,'--remap','--list').status,1)
 })
 
-test('full Git IDs recover an otherwise unanchored empty result. Stale input falls back to the ordinary guard',async t=>{
+test('full Git IDs recover an otherwise unanchored empty result. A later replacement still wins',async t=>{
   const {root,git}=repo(t)
   const {prepareGitEvidence}=await import('../src/git-evidence.mjs')
   const before='first\r\nlast\r\n'
@@ -102,8 +104,10 @@ test('full Git IDs recover an otherwise unanchored empty result. Stale input fal
   assert.equal(planTurn(p.turns[0],files).files[0].proposed,before)
   files.set('test.txt','manual replacement')
   await prepareGitEvidence(p,files)
-  assert.equal(edit.indexStatus,'different')
-  assert.equal(edit.before,undefined)
+  assert.equal(edit.indexStatus,'wholeDiff')
+  assert.equal(edit.before,before)
+  assert.equal(edit.after,'')
+  assert.equal(planTurn(p.turns[0],files).files[0].actions[0].reason,'overlap')
   assert.equal(planTurn(p.turns[0],files).patch,'')
   files.set('test.txt',before)
   await prepareGitEvidence(p,files)
@@ -137,6 +141,49 @@ test('both object IDs must agree before trusting recorded line positions',async 
   const files=new Map([['check.txt',later]])
   await prepareGitEvidence(session,files)
   const plan=planTurn(session.turns[0],files)
-  assert.equal(plan.files[0].edits[0].indexStatus,'different')
+  assert.equal(plan.files[0].edits[0].indexStatus,'wholeDiff')
   assert.equal(plan.files[0].proposed,before+'my own addition\n')
+  writeFileSync(join(root,'check.txt'),later)
+  const json=pipePatch(patch,'--root',root,'--json')
+  const receipt=JSON.parse(json.stdout).files[0]
+  assert.equal(receipt.gitObjects,'wholeDiff')
+  assert.equal(receipt.blocks[0].nearby,true)
+  assert.doesNotMatch(json.stdout,/my own addition|left|right/)
+  const plain=pipePatch(patch,'--root',root,'--patch')
+  assert.match(plain.stderr,/1 selected change\(s\) near later edits/)
+  assert.equal(plain.status,0)
+  git(['apply','--check','-'],plain.stdout)
+  git(['apply','-'],plain.stdout)
+  assert.equal(readFileSync(join(root,'check.txt'),'utf8'),before+'my own addition\n')
+})
+
+test('whole-file Git context supplies a three-way base only after both versions match',async t=>{
+  const {root,git}=repo(t)
+  const {prepareGitEvidence}=await import('../src/git-evidence.mjs')
+  const block='start\nrepeat\nend\n'
+  const before=block.repeat(15)+'start\nold\nend\n'+block.repeat(20)
+  const after=before.replace('old','repeat')
+  writeFileSync(join(root,'dup.md'),before)
+  git(['add','--all'])
+  writeFileSync(join(root,'dup.md'),after)
+  const current='// hand edit\n'+after
+  const files=new Map([['dup.md',current]])
+  const read=async diff=>{
+    const s=parseSession(diff)
+    await prepareGitEvidence(s,files)
+    return planTurn(s.turns[0],files).files[0]
+  }
+  const short=await read(git(['diff','--full-index','-U3']))
+  assert.equal(short.edits[0].indexStatus,'different')
+  assert.equal(short.patch,'')
+  const wide=git(['diff','--full-index','-U60000'])
+  const checked=await read(wide)
+  assert.equal(checked.edits[0].indexStatus,'wholeDiff')
+  assert.equal(checked.proposed,'// hand edit\n'+before)
+  const inconsistent=await read(wide.replace('-old','-unrelated'))
+  assert.equal(inconsistent.actions[0].reason,'inconsistentGit')
+  assert.equal(inconsistent.patch,'')
+  const incomplete=await read(wide.replace(' repeat\n',' unrelated\n'))
+  assert.equal(incomplete.edits[0].indexStatus,'different')
+  assert.equal(incomplete.patch,'')
 })

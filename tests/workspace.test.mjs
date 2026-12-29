@@ -1,4 +1,5 @@
 import { workspaceScenario } from '../src/scenario.mjs'
+import { scratchGitEnv } from '../scripts/scratch-git.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
@@ -25,10 +26,10 @@ function temporary(t) {
 
 test('one parent, three independent Git repositories, fourteen edits, one later conflict',t=>{
   const {base,root}=temporary(t)
-  const env={...process.env,GIT_CEILING_DIRECTORIES:base,GIT_CONFIG_GLOBAL:join(base,'no-user-config')}
+  const env={...scratchGitEnv(base),GIT_CEILING_DIRECTORIES:base}
   const git=(cwd,args,input)=>execFileSync('git',['-c','core.autocrlf=false',...args],{cwd,env,input,encoding:'utf8'})
   const {repos:groups,staged,files,expected,log:scenario}=workspaceScenario(root.replaceAll('\\','/'))
-  for(const name of groups) git(root,['init','-q',name])
+  for(const name of groups) git(root,['init','-q','--template=',name])
   for (const [name,content] of staged) {
     const file=join(root,name)
     mkdirSync(dirname(file),{recursive:true})

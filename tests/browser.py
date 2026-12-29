@@ -126,6 +126,16 @@ def check(browser):
     click(page,'three')
     click(page,'fillExample')
     click(page,'compareVersions')
+    assert page.locator('main h1').inner_text()=='对比三个版本'
+    assert '输入副本' in page.locator('.snapshots').inner_text()
+    assert 'margin: 24px;' in page.locator('.code-row.later').inner_text()
+    assert '8px;' not in page.locator('.block .patch').inner_text()
+    assert '等号' in page.locator('.nearby-note').inner_text()
+    click(page,'export')
+    with zipfile.ZipFile(io.BytesIO(downloaded(page,'zip'))) as bundle:
+        assert json.loads(bundle.read('review.json'))['files'][0]['blocks'][0]['nearby']
+        assert bundle.read('files/theme.css') == b'.hero {\n  color: teal;\n  margin: 24px;\n}\n'
+    click(page,'close')
     page.locator('[data-tab="result"]').click()
     assert 'color: teal;' in page.locator('.patch.result').text_content()
     assert 'margin: 24px;' in page.locator('.patch.result').text_content()
@@ -427,9 +437,14 @@ def git_patch_check(browser):
     with tempfile.TemporaryDirectory() as directory:
         base=Path(directory)
         file=base/'中文 标题.txt'
+        env={k:v for k,v in os.environ.items() if not k.upper().startswith('GIT_')}
+        env.update(GIT_CONFIG_NOSYSTEM='1',GIT_ATTR_NOSYSTEM='1',
+                   GIT_CONFIG_GLOBAL=str(base/'no-gitconfig'),LC_ALL='C')
         def git(*args):
-            return subprocess.check_output(['git','-c','core.autocrlf=false','-c','core.quotePath=true',*args],cwd=base)
-        git('init','-q')
+            return subprocess.check_output(['git','-c','core.autocrlf=false','-c','core.quotePath=true',
+                       '-c','core.attributesFile='+str(base/'none'),'-c','core.excludesFile='+str(base/'none'),
+                       *args],cwd=base,env=env)
+        git('init','-q','--template=')
         before='第一行\r\n保留换行\r\n'.encode()
         file.write_bytes(before)
         git('add','--all')
@@ -443,6 +458,7 @@ def git_patch_check(browser):
         p.goto(PAGE+'#open')
         p.locator('#log').set_input_files(patch)
         p.wait_for_selector('#turns')
+        assert p.locator('main h1').inner_text()=='Review a Git change'
         p.locator('#current').set_input_files(file)
         p.wait_for_selector('[data-act=export]:enabled')
         assert 'Both Git object IDs match' in p.locator('.snapshots').inner_text()
@@ -454,10 +470,45 @@ def git_patch_check(browser):
         file.write_bytes(b'a different file')
         p.locator('#current').set_input_files(file)
         p.wait_for_selector('[data-act=export]:disabled')
-        assert 'different bytes' in p.locator('.caution').inner_text()
-        assert p.locator('.snapshots').count()==0
+        assert 'Both versions in the diff' in p.locator('.context-base').inner_text()
+        assert p.locator('.select-block.on').count()==0
+        p.locator('[data-tab=result]').click()
+        assert p.locator('.patch.result').inner_text()=='a different file'
         p.close()
         assert not errors,errors
+
+def rewrite_check(browser):
+    p=browser.new_page(locale='zh-CN',viewport={'width':390,'height':844},reduced_motion='reduce')
+    p.set_default_timeout(7000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(PAGE+'?lang=zh#rewrites')
+    p.wait_for_selector('.block-note [data-act=pick]')
+    assert p.locator('.select-block.on').count()==1
+    assert 'color: gray' in p.locator('.block.blocked').inner_text()
+    assert '查看第 3 轮' in p.locator('.block-note').inner_text()
+    assert p.evaluate('document.documentElement.scrollWidth') <= 390
+    click(p,'fileHistory')
+    assert p.locator('.match').count()==3
+    assert p.locator('.match[aria-current=true]').count()==1
+    p.locator('#query').fill('teal')
+    assert p.locator('.match').count()==1
+    click(p,'close')
+    click(p,'export')
+    with zipfile.ZipFile(io.BytesIO(downloaded(p,'zip'))) as z:
+        entry=json.loads(z.read('review.json'))['files'][0]
+        assert entry['laterTurns']==[3,2] and entry['blocks'][0]['protectedBy']==3
+        target=(ROOT/'examples/rewrites/theme.css').read_bytes().replace(b'radius: 0',b'radius: 12px')
+        assert z.read('files/theme.css')==target
+    click(p,'close')
+    p.locator('.block-note [data-act=pick]').click()
+    assert p.locator('#turns').input_value()=='2'
+    click(p,'fileHistory')
+    p.locator('#query').fill('square')
+    p.locator('#query').press('Enter')
+    assert p.locator('#turns').input_value()=='0'
+    assert not errors,errors
+    p.close()
 
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
@@ -490,6 +541,7 @@ if __name__=='__main__':
                 usage_check(b)
                 workspace_check(b)
                 git_patch_check(b)
+                rewrite_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:

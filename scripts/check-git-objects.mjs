@@ -9,6 +9,7 @@ import { parseSession } from '../src/parse.mjs'
 import { planTurn } from '../src/engine.mjs'
 import { prepareGitEvidence } from '../src/git-evidence.mjs'
 import { asLF } from '../src/diff.mjs'
+import { scratchGitEnv } from './scratch-git.mjs'
 
 const size=500
 const words=['let x = 4','return','}','','{','雪','β','// heading','🙂','end','let y = true']
@@ -33,10 +34,11 @@ const data=Array.from({length:size},(_,i)=>{
 for (const format of process.argv.length>2?process.argv.slice(2):['sha1','sha256']) {
   if (!['sha1','sha256'].includes(format)) throw new Error('Use sha1 or sha256')
   const cwd=mkdtempSync(join(tmpdir(),'keepmine-git-proof-'))
+  const env=scratchGitEnv(cwd)
   const git=(args,input)=>execFileSync('git',['-c','core.autocrlf=false','-c','core.whitespace=cr-at-eol',
-    '-c','core.attributesFile='+join(cwd,'no-attributes'),...args],{cwd,input,encoding:'utf8',maxBuffer:32*1024*1024})
+    ...args],{cwd,env,input,encoding:'utf8',maxBuffer:32*1024*1024})
   try {
-    git(['init','-q','--object-format='+format])
+    git(['init','-q','--template=','--object-format='+format])
     const files=new Map()
     for(const [path,before] of data) writeFileSync(join(cwd,path),before)
     git(['add','--all'])

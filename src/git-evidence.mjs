@@ -53,15 +53,22 @@ export async function prepareGitEvidence(session,files) {
     try {
       const actual=await gitBlob(current,algorithm)
       if (actual===beforeId) { edit.indexStatus='already';continue }
-      if (actual!==afterId) { edit.indexStatus='different';continue }
-      const before=earlierBlob(edit,current)
+      let result=current
+      if (actual!==afterId) {
+        if (!checkedText(edit.contextResult) || await gitBlob(edit.contextResult,algorithm)!==afterId) {
+          edit.indexStatus='different'
+          continue
+        }
+        result=edit.contextResult
+      }
+      const before=earlierBlob(edit,result)
       if (before===undefined || await gitBlob(before,algorithm)!==beforeId) {
         edit.indexStatus='inconsistent'
         continue
       }
       edit.before=before
-      edit.after=current
-      edit.indexStatus='matched'
+      edit.after=result
+      edit.indexStatus=actual===afterId?'matched':'wholeDiff'
     } catch {
       // Some embedded browsers do not provide Web Crypto in local documents.
       edit.indexStatus='unavailable'

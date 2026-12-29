@@ -51,9 +51,14 @@ export function receipt(session, turn, plan) {
     ...(session.onePath ? {scope:'one-path'} : {}),
     files: plan.files.map(f => ({
       path: f.path,
+      ...(f.laterTurns ? {laterTurns:f.laterTurns} : {}),
       ...(f.edits[0]?.indexStatus ? {gitObjects:f.edits[0].indexStatus} : {}),
       action: !f.patch ? 'unchanged' : f.current === null ? 'restore' : f.proposed === null ? 'remove' : 'edit',
-      blocks: f.actions.map(a => ({ record: a.line, state: a.reason || (a.selected ? 'selected' : 'skipped') }))
+      blocks: f.actions.map(a => ({
+        record: a.line, state: a.reason || (a.selected ? 'selected' : 'skipped'),
+        ...(a.protectedBy ? {protectedBy:a.protectedBy} : {}),
+        ...(a.nearby ? {nearby:true} : {})
+      }))
     }))
   }
 }

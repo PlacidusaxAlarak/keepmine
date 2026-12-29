@@ -61,7 +61,7 @@ function importDialog(paste = false) {
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
     '<b>Gemini CLI</b><code>~/.gemini/tmp/&lt;project&gt;/chats/session-*</code>' +
     '<b>OpenCode</b><code>opencode session export &lt;id&gt; &gt; session.json</code>' +
-    '<b>Git</b><code>git show --format= --no-color --full-index HEAD &gt; turn.patch</code>' +
+    '<b>Git</b><code>git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD &gt; turn.patch</code>' +
     '<p>' + L('Windows: replace ~ with %USERPROFILE%. On macOS press ⌘⇧G in the file dialog.',
       'Windows 下用 %USERPROFILE% 替换 ~。macOS 文件对话框按 ⌘⇧G 输入路径。') + '</p></div></details>' +
     '<details><summary>' + L('Original project path (optional)','原始项目路径（可选）') + '</summary><label for="root">' +
@@ -76,13 +76,14 @@ function howDialog() {
     L('KeepMine reads successful file edits from a local coding session, or uses an explicit Git diff. No prior hook or extra commit is needed.',
       '读取本地会话里成功的文件编辑记录，或直接使用 Git 差异。无需事先安装钩子或额外提交。') + '</p></li><li><b>' +
     L('Compare with today’s files','比对当前文件') + '</b><p>' +
-    L('With a full copy it compares three versions. With only a patch it looks for an exact, unique match including context. Ambiguous or overlapping changes are held.',
-      '有完整副本时对比三个版本，只有补丁时精确匹配包含上下文的片段。无法唯一定位或有冲突的部分会保留。') + '</p></li><li><b>' +
+    L('Full copies enable a three-way check. Partial patches need unique context. A later write in the same log can protect matching text even if it looks unchanged.',
+      '有完整副本时对比三个版本，只有补丁时精确匹配上下文。同一会话后来又写回相同文字时，后续记录也能帮助保护它。') + '</p></li><li><b>' +
     L('Choose changes and export','逐项选择并导出') + '</b><p>' +
     L('Review the resulting patch or download a ZIP of proposed files. The app never writes to your project. Check and test the patch in a copy.',
       '核对结果补丁，或下载包含建议文件的 ZIP。应用不会写入原项目。请在副本中验证补丁。') +
     '</p></li></ol><div class="dialog-buttons">' + button('sample',L('Inspect demo files','检查演示文件'),'btn') +
     button('workspace',L('14-file example','14 文件示例'),'btn') +
+    button('rewrites',L('Repeated writes','重复写入示例'),'btn') +
     button('open',icon('open')+L('Open session','打开会话'),'btn black') + '</div>')
 }
 function privacyDialog() {
@@ -114,6 +115,9 @@ function cliDialog() {
     L('Pipe a text diff for a trusted commit directly from Git. Review all changes in the commit.',
       '直接从 Git 传入可信提交的文本差异。请确认这次提交中的所有改动。')+'</p>'+
     codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | '+COMMAND+' --session -') +
+    '<p>'+L('Changed the file again? With one trusted path, you can include both complete versions. Replace src/app.ts and keep the diff private.',
+      '文件后来又改过？可以只选一个可信路径，带上两个完整版本。请替换 src/app.ts，并妥善保管差异内容。')+'</p>'+
+    codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 HEAD -- src/app.ts | '+COMMAND+' --session -') +
     '<p>'+L('Inspect recent local counters without opening any project files.',
       '仅检查最近的本地计数，不打开项目文件。')+'</p>'+codeBox(COMMAND+' --usage --latest')+'</details>'+
     '<div class="privacy-note">' + icon('lock') + L('No agent hooks. No repository writes.', '不安装钩子，不写入仓库。') + '</div>')
@@ -123,6 +127,11 @@ function openWorkspaceSample() {
   const s=parseSession(fixture.log)
   s.example=true
   getReview(s,fixture.files,1)
+}
+function openRewritesSample() {
+  const session=parseSession(DEMO.rewrites)
+  session.example=true
+  getReview(session,new Map([['theme.css',DEMO.theme]]),1)
 }
 function getReview(session, files = new Map(), turnNumber, recent, skipped) {
   if (session===sample) session = { ...sample, example:true, warnings:{...sample.warnings} }
@@ -239,6 +248,15 @@ function renderReview(recompute=true) {
   r.file = Math.min(r.file, p.files.length - 1)
   const f = p.files[r.file]
   r.seen.add(f.path)
+  const manual=s.source==='Three versions', git=s.source==='Git patch'
+  const sourceName=manual?L('Three versions','三个版本'):git?L('Git patch','Git 补丁'):s.source
+  const title=manual?L('Compare versions','对比三个版本'):git?L('Review a Git change','审阅 Git 改动'):L('Undo a turn','按轮次撤回')
+  const historyLabel=manual||git?L('Input','输入'):L('Edit history','修改历史')
+  const records=r.rows.filter(row=>row.paths.includes(f.path)).length
+  const history=records>1?'<div class="history-link"><span>'+
+    quantity(records,'turn on this file','turns on this file','轮涉及此文件')+
+    (f.laterTurns?.length?' · '+quantity(f.laterTurns.length,'later turn','later turns','轮后续写入'):'')+
+    '</span>'+button('fileHistory',icon('history',14)+L('File history','文件历史'),'text-btn')+'</div>':''
   const isLoaded = f.current !== undefined
   const original = f.edits.find(e => typeof e.before === 'string')
   const snapshot = [...f.edits].reverse().find(e => typeof e.after === 'string')
@@ -246,18 +264,19 @@ function renderReview(recompute=true) {
     const number = L('Turn ','第 ') + entry.number + L('',' 轮')
     const date = localTime(entry.stamp) ? ' · ' + localTime(entry.stamp) : ''
     return '<option value="' + i + '" ' + (r.index===i?'selected':'') + '>' +
-      esc(number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
+      esc(manual?entry.edits[0].path:git?sourceName+' · '+quantity(p.files.length,'file','files','个文件'):
+        number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
   }).reverse().join('')
-  const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(s.source) +
+  const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(sourceName) +
     (r.catalog.length>1 ? ' · ' + L('Session ','会话 ') + (r.catalog.indexOf(s)+1) : '') +
     (s.example?' · '+L('Synthetic example','模拟示例'):'') +
     (s.onePath?' · '+L('Single path','限定单个路径'):'') +
     ' <span>·</span> ' + L('Read-only review','只读审阅') + '</div><h1>' +
-     L('Undo a turn','按轮次撤回') + '</h1></div><div class="tool-row">' +
-    button('open',icon('open')+L('Switch session','切换会话'),'btn') +
+     title + '</h1></div><div class="tool-row">' +
+    button('open',icon('open')+(manual||git?L('Open another','切换输入'):L('Switch session','切换会话')),'btn') +
     button('folder',icon('open')+L('Load project folder','载入项目文件夹'),'btn black') +
-    '</div></section><div class="toolbar"><label for="turns">' + L('Edit history','修改历史') + '</label>' +
-    '<select id="turns" dir="auto" aria-label="' + L('Edit history','修改历史') + '">' + choices + '</select>' +
+    '</div></section><div class="toolbar"><label for="turns">' + historyLabel + '</label>' +
+    '<select id="turns" dir="auto" aria-label="' + historyLabel + '"'+(manual||git?' disabled':'')+'>' + choices + '</select>' +
     (r.rows.length>1 || r.recent ? button('find',icon('search')+'<span>'+L('Find turn','查找轮次')+'</span>',
       'btn find-turn',aria(L('Find turn (/)','查找轮次 (/)'))) : '') +
     '<input type="file" id="folder" hidden webkitdirectory multiple><input type="file" id="current" hidden></div>' +
@@ -266,6 +285,9 @@ function renderReview(recompute=true) {
   if (f.edits[0]?.indexStatus==='different') body+='<p class="caution">'+
     L('This file has different bytes from both Git versions. Only unique context matches can be proposed.',
       '当前文件与补丁的前后版本字节均不同，只会建议可根据上下文唯一定位的改动。')+'</p>'
+  if (f.edits[0]?.indexStatus==='wholeDiff') body+='<p class="context-base">'+icon('checkCircle',16)+
+    L('Both versions in the diff match their Git IDs. Checking later edits against the current file.',
+      '补丁包含的两个版本都已核对 Git 对象 ID，已与当前文件比对后续改动。')+'</p>'
   if (f.edits[0]?.indexStatus==='unavailable') body+='<p class="caution">'+
     L('This browser could not check Git object IDs. Using exact context matches.',
       '此浏览器无法校验 Git 对象 ID，将按上下文精确匹配。')+'</p>'
@@ -292,15 +314,26 @@ function renderReview(recompute=true) {
       const added = f.edits.find(e => e.id === +a.id.split(':')[0])?.before === null
       const status = available ? checked ? L('In patch','已选中') : L('Skipped','未选中') :
         a.reason === 'already' ? L('Unchanged','无需变更') : L('Held','已保留')
+      const next = a.protectedBy && r.rows.find(row => r.catalog[row.group]===s &&
+        s.turns[row.index].number===a.protectedBy && row.paths.includes(f.path))
+      const jump = next ? button('pick',L('See turn '+a.protectedBy,'查看第 '+a.protectedBy+' 轮')+icon('arrow',14),
+        'text-btn','data-group="'+next.group+'" data-i="'+next.index+'" data-file="'+next.paths.indexOf(f.path)+'"') : ''
       const info = !available ? '<div class="block-note">' + icon(a.reason==='already'?'check':'lock',15) +
         '<span>' + esc(why(a.reason)) + '</span>' + (a.reason === 'held' ?
-        button('remove',L('Review removal','审阅移除操作'),'text-btn',key) : '') + '</div>' :
+        button('remove',L('Review removal','审阅移除操作'),'text-btn',key) : jump) + '</div>' :
         (added ? '<div class="block-note">' + icon('warn') + L('This patch removes a file.','此补丁将移除文件。') +
         button('hold',L('Keep file','保留此文件'),'text-btn',key) + '</div>' : '')
       const take = h.old.length && !checked ? button('copyEarlier',icon('copy',13) + L('Copy earlier text','复制原文'),
         'text-btn copy-earlier',key) : ''
       const rows = (list, type) => list.slice(0,100).map(text => codeLine(text,type)).join('') +
         (list.length > 100 ? '<span class="patch-head">' + esc(why('truncated')) + '</span>' : '')
+      const around = side => a.context ? a.context[side].map(r => codeLine(r.line,r.later?'=':' ')).join('') :
+        rows(side==='left'?h.left?.slice(-2)||[]:h.right?.slice(0,2)||[],' ')
+      const nearby = a.nearby ? '<p class="nearby-note">' + (a.context?.highlighted ?
+        L('= marks nearby lines edited later. This change keeps those lines. Check that they still work together.',
+          '等号标出附近后来改过的行。这一项会保留它们，请检查前后逻辑是否仍然一致。') :
+        L('This change is close to a later edit. Check both together in the final patch.',
+          '附近还有后续改动，请在最终补丁中一起核对。')) + '</p>' : ''
       const excerpt = a.excerpt ? '<div class="held-context"><strong>' +
         L('Current file · line ','当前文件 · 第 ') + (a.excerpt.start+1) + L('',' 行') +
         '</strong>' + (a.excerpt.lines.length ? '<pre class="patch" dir="ltr" tabindex="0">' +
@@ -311,8 +344,8 @@ function renderReview(recompute=true) {
           status,'select-block '+(checked?'on':''), key+' aria-pressed="'+checked+'" '+(!available?'disabled':'')) + take +
         '<code>' + (a.pos!==undefined ? L('Line ','行 ') + (a.pos+1)+' · ' : '') +
         (s.source==='Git patch' ? 'Git' : s.source==='Three versions' ? L('Manual','手动指定') : L('Record ','记录 ') + a.line) + '</code></div>' +
-        '<pre class="patch" dir="ltr" tabindex="0">' + rows(h.left?.slice(-2) || [],' ') +
-        rows(h.now,'-') + rows(h.old,'+') + rows(h.right?.slice(0,2)||[],' ') + '</pre>' + excerpt + info + '</article>'
+        '<pre class="patch" dir="ltr" tabindex="0">' + around('left') +
+        rows(h.now,'-') + rows(h.old,'+') + around('right') + '</pre>' + nearby + excerpt + info + '</article>'
     }).join('')
     if (f.actions.length > maxVisible) body += button('more', L('Show more changes','显示更多改动')+' ('+maxVisible+'/'+f.actions.length+')','btn')
   } else if (r.tab === 'result' || r.tab === 'live') {
@@ -325,8 +358,8 @@ function renderReview(recompute=true) {
     L('No patch for this file.','此文件没有补丁。') + '</p>'
   const tabs = [['blocks',L('Changes','可撤回项')],['live',L('Current','当前')],['result',L('Result','结果文件')],['diff',L('Patch','补丁')]]
   const snapshots = (original || snapshot) ? '<div class="snapshots">' +
-    '<span>' + (f.edits[0]?.indexStatus==='matched' ?
-      L('Both Git object IDs match','已核对两个 Git 对象 ID') : L('Logged copies','日志中的副本')) + '</span>' +
+    '<span>' + (['matched','wholeDiff'].includes(f.edits[0]?.indexStatus) ?
+      L('Both Git object IDs match','已核对两个 Git 对象 ID') : manual||git?L('Input copies','输入副本'):L('Logged copies','日志中的副本')) + '</span>' +
     (original ? button('original',icon('download',14)+L('Before','修改前'),'text-btn','data-n="'+original.id+'"') : '') +
     (snapshot ? button('snapshot',icon('download',14)+L('After','修改后'),'text-btn','data-n="'+snapshot.id+'"') : '') +
     '</div>' : ''
@@ -335,9 +368,9 @@ function renderReview(recompute=true) {
   main.innerHTML = header + '<section class="desk">'+fileList(r)+'<div class="review-panel">' +
     '<div class="file-title">' + icon('file') + '<bdi>'+esc(f.path)+'</bdi>' +
     (isLoaded ? button('current',icon('open',14)+L('Reload','重新载入'),'text-btn'): '') +
-    '</div><div class="tabbar"><div class="segment">' +
+    '</div>'+history+'<div class="tabbar"><div class="segment">' +
     tabs.map(([key,name]) => button('tab',name,r.tab===key?'active':'','data-tab="'+key+'" aria-pressed="'+(r.tab===key)+'"')).join('') +
-    '</div>' + (r.tab==='blocks' ? '<small>' + L('− agent  /  + earlier','− AI 改动  /  + 原内容') + '</small>' : '') +
+    '</div>' + (r.tab==='blocks' ? '<small>' + L('− after  /  + before','− 修改后  /  + 修改前') + '</small>' : '') +
     '</div><div class="block-list">' + body + '</div>' + snapshots + '</div>' +
     '<div class="desk-bottom"><div><b>' + summary + '</b><span>' +
     (p.blocked ? quantity(p.blocked,'item held','items held','项已保留') : L('No held items','无保留项')) + '</span></div>' +
@@ -358,6 +391,8 @@ function exportDialog() {
     '<p>' + (review ? '' : L('Demo files only. ', '仅含演示文件。')) +
     quantity(p.changed,'file','files','个文件') + ' · ' +
     quantity(p.selected,'change','changes','处修改') + ' · ' + quantity(p.blocked,'item held','items held','项已保留') + '</p>' +
+    (p.nearby?'<p class="caution">'+quantity(p.nearby,'selected change near later edits','selected changes near later edits',
+      '处选中内容靠近后续改动')+L('. Test them together.','，请一起测试。')+'</p>':'')+
     (hiddenChanges?'<p class="caution">'+quantity(hiddenChanges,'selected file outside the current filter',
       'selected files outside the current filter','个选中文件不在当前筛选范围内')+'</p>':'')+
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
@@ -408,12 +443,14 @@ function dispatch(buttonEl) {
   switch (key) {
     case 'usage': return showUsage()
     case 'find': return findDialog()
+    case 'fileHistory': return findDialog(review.plan.files[review.file].path)
+    case 'rewrites': return openRewritesSample()
     case 'pick': return chooseTurn(+data.group,+data.i,+data.file)
     case 'open': return importDialog()
     case 'paste': return importDialog(true)
     case 'three': return threeDialog()
     case 'versionFile': return el('use-'+data.field).click()
-    case 'fillExample': return fillExample()
+    case 'fillExample': return nearbyExample(false)
     case 'compareVersions': return runVersions()
     case 'readPaste': return readSession(el('paste').value)
     case 'workspace': return openWorkspaceSample()
@@ -570,6 +607,8 @@ if (bootText !== 'null') {
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
 else if (location.hash === '#workspace') openWorkspaceSample()
+else if (location.hash === '#nearby') nearbyExample(true)
+else if (location.hash === '#rewrites') openRewritesSample()
 else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()

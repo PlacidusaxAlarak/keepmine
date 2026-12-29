@@ -26,6 +26,8 @@ npx -y github:PlacidusaxAlarak/keepmine --recent
 
 **查看冲突。** [打开有重叠改动的案例](https://placidusaxalarak.github.io/keepmine/?lang=zh#conflict)。助手把星星从 320 颗减到 18 颗，你后来改成了 88 颗。审阅页可以看到三个数字。点开「补丁」，只有恢复极光这一处改动。
 
+**如果最后一次写回了相同内容呢？** [试试三轮改同一行](https://placidusaxalarak.github.io/keepmine/?lang=zh#rewrites)。第一轮把卡片改灰、去掉圆角。第二轮试了青色。第三轮又选回灰色。撤回第一轮时，**恢复圆角，保留灰色**。点「文件历史」可以检查三次写入。匹配保护只使用当前会话的记录，不推测其他会话的先后关系。[示例日志](examples/rewrites/session.jsonl) · [适用条件](SECURITY.md#later-writes)
+
 **一次改了 14 个文件？** [试试多项目示例](https://placidusaxalarak.github.io/keepmine/?lang=zh#workspace)。切换“保留项优先”查找冲突。筛选 `index.ts` 可看到三个不同路径。筛选只改变列表，点击“只选此文件”才会缩小补丁范围。
 
 **没有日志。** 打开会话 → **直接比较三个版本**，提供修改前、AI 改动后、当前三个版本。也可以直接打开自己确认过的 Git 差异。
@@ -38,12 +40,20 @@ npx -y github:PlacidusaxAlarak/keepmine --recent
 git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | npx -y github:PlacidusaxAlarak/keepmine --session -
 ~~~
 
-只查一个文件时加上 `--only src/index.ts`，精确匹配项目相对路径。若当前文件和还原结果分别与两个完整 Git 对象标识相符，重复片段和被清空的文件也能审阅。当前文件与前后两个版本都不同时，退回严格的上下文匹配。[查看适用条件](SECURITY.md#git-evidence)。
+只查一个文件时加上 `--only src/index.ts`，精确匹配项目相对路径。若当前文件和还原结果分别与两个完整 Git 对象标识相符，重复片段和被清空的文件也能审阅。
+
+**后来又改了同一个文件？** 把下面的 `src/app.ts` 换成一个确认过的路径。扩大上下文可能带来修改前和修改后的完整内容，供工具和当前文件比对。这份差异可能包含整个文件，请妥善保管。
+
+~~~sh
+git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 HEAD -- src/app.ts | npx -y github:PlacidusaxAlarak/keepmine --session -
+~~~
+
+[看看蓝色等号行](https://placidusaxalarak.github.io/keepmine/?lang=zh#nearby)。文字颜色恢复到 `teal`，后来手改的间距仍然是 `24px`。请一起检查相邻逻辑。材料不完整时可能只能严格匹配上下文。[适用条件](SECURITY.md#git-evidence) · [180 组公开文件回放](research/zh-CN.md#真实文件回放)
 
 如果只想读已有日志，可以用 Node.js 20+ 和 npm 直接下载指定版本的发布包，无需安装 Git。
 
 ~~~sh
-npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.4.0/keepmine-1.4.0.tgz --recent
+npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.5.0/keepmine-1.5.0.tgz --recent
 ~~~
 
 ### Token 都花在哪了？

@@ -30,13 +30,21 @@ async function versionFile(field,file) {
     if (el('relativeName').value==='example.txt') el('relativeName').value=file.name
   } catch (e) { problem(why(e.message)) }
 }
-function fillExample() {
+function nearbyExample(open) {
+  const path = 'theme.css'
+  const before = '.hero {\n  color: teal;\n  margin: 8px;\n}\n'
+  const after = before.replace('teal','gray')
+  const current = after.replace('8px','24px')
+  if (open) {
+    const session=compareVersions(path,before,after)
+    session.example=true
+    return getReview(session,new Map([[path,current]]))
+  }
   uploaded.clear()
-  el('relativeName').value = 'theme.css'
-  const old = '.hero {\n  color: teal;\n  margin: 8px;\n}\n'
-  el('before').value = old
-  el('after').value = old.replace('teal','gray')
-  el('currentVersion').value = el('after').value.replace('8px','24px')
+  el('relativeName').value = path
+  el('before').value = before
+  el('after').value = after
+  el('currentVersion').value = current
 }
 function runVersions() {
   const path = el('relativeName').value.trim()

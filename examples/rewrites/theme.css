@@ -1,0 +1,8 @@
+.card {
+  color: gray;
+  padding: 1rem;
+  border-radius: 0;
+}
+
+/* Hand edit */
+.card:hover { opacity: 0.8; }

@@ -6,6 +6,8 @@ A developer came back the next day to **14 changed files in three repositories**
 
 KeepMine is built around that test. It reads recorded edits and the current files, previews the inverse of a selected change, and exports a patch. The first version works on one project at a time. A matching line proves a text match, never who wrote it.
 
+[Replay the three-repository example](https://placidusaxalarak.github.io/keepmine/#workspace) under one common parent, or [inspect the results on 131 real file histories](field.md). In the latter check, 90 of 96 clean Git comparisons agreed byte for byte. We left all 35 Git conflicts unscored. None of these file checks count toward the user research below.
+
 ## How far the evidence goes
 
 The observation window was **2026-11-29 08:57:32 UTC through 2026-12-29 08:57:32 UTC**, excluding the upper bound. We screened public threads by creation time. The sample covers [38 deliberately selected popular repositories](results/repositories.csv) spanning seven areas. All 38 had at least 37,400 stars at collection. Flowise had no new thread in the window. Of 24 repositories with Discussions enabled, 21 returned new discussions.

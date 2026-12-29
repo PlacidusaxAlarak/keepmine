@@ -23,12 +23,16 @@ function why(reason) {
     noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
-    inconsistentGit: ['Current bytes match the recorded Git result, but the inverse does not match its original. Check the patch.', '当前文件与补丁的目标版本一致，但还原结果与原版本不符，请检查补丁。'],
+    inconsistentGit: ['The recorded result matches its Git ID, but the reconstructed earlier version does not. Check the patch.', '补丁的目标版本已核实，但还原结果与原版本不符，请检查补丁。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],
     unverifiedAdd: ['An existing file may have been overwritten. Deletion is blocked. You can save the logged copy.', '这条新增记录也可能来自覆盖已有文件。已禁止删除，可下载日志中的副本。'],
     boundary: ['This earlier change may belong to a different file at the same path. Left untouched.', '同一路径的文件可能已被替换，已保留较早的改动。'],
+    laterPath: ['A later write and a creation, deletion or overwrite share this path. Kept the current state.', '这一路径有后续写入，还发生过新建、删除或覆盖。已保留当前状态。'],
+    interleaved: ['Turn records are interleaved on this path. Review the file history.', '这一文件的不同轮次交错写入，请核对文件历史。'],
+    laterWrite: ['This matches a later recorded change. Kept the current text.', '这里与后续写入记录相符，已保留当前内容。'],
+    historyLimit: ['Too many later edits to check within the review limit. Left untouched.', '后续修改超出比对上限，已保留。'],
     changedCreation: ['This new file changed later. Removal blocked.', '新文件后来又被修改，已禁止移除。'],
     recreated: ['Another file now occupies this path. Kept it.', '同一路径已有其他内容，已保留。'],
     unloaded: ['Load the current file to compare.', '请载入当前文件进行比较。'],
@@ -63,7 +67,7 @@ function why(reason) {
 }
 function codeLine(text, type = ' ') {
   const raw = text.endsWith('\n') ? text.slice(0, -1).replace(/\r$/, '') : text
-  return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : '') +
+  return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : type === '=' ? 'later' : '') +
     '"><i>' + esc(type) + '</i><span>' + esc(displayText(raw.slice(0, 1600))) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
 }
 function renderPatch(patch) {

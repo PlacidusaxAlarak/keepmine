@@ -1,5 +1,13 @@
 # Changes
 
+## 1.5.0
+
+- [Inspect all loaded turns for one file](https://placidusaxalarak.github.io/keepmine/#rewrites). If a later turn in the same log writes matching text again, the reviewer can withhold that span and link to the record. Protect paths that were replaced or have interleaved write records. Earlier versions could offer to reverse a later choice when it looked identical to an earlier edit.
+- Compare a changed working file against both Git versions when a single whole-file hunk verifies against both full object IDs. Use `--full-index -U60000` with a trusted path and keep the diff private. [Example and limits](SECURITY.md#git-evidence)
+- [Mark later edits in context](https://placidusaxalarak.github.io/keepmine/#nearby) and flag selected changes near them in the export dialog, CLI and review record. Keep novel inserted lines while locating repeated text in complete snapshots.
+- Fix an incorrect “already undone” status when a matching gap occurred elsewhere. This could hide an unresolved change in a partial patch. Regenerate older reviews with repeated text and inspect any held blocks.
+- Publish [selection records, code and results](research/field.md) for 180 public changes and 131 three-version histories. The study separates controlled later edits, clean Git comparisons and unscored conflicts.
+
 ## 1.4.0
 
 - [Review a 14-file example](https://placidusaxalarak.github.io/keepmine/#workspace). Sort by selected patch size or held items, filter by path, select one file or move to the next unviewed file.

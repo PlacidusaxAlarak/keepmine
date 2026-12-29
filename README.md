@@ -26,6 +26,8 @@ Use `--recent --list` for turn metadata and paths without loading current projec
 
 **Try a collision.** [Open a review with overlapping edits](https://placidusaxalarak.github.io/keepmine/#conflict). The agent took the stars from 320 to 18. A later edit set them to 88. See all three values, then open **Patch**. Only the aurora changes.
 
+**What if the last edit looks just like the first?** [Try three writes to the same line](https://placidusaxalarak.github.io/keepmine/#rewrites). Turn 1 made the card gray and square. Turn 2 tried teal. Turn 3 chose gray again. Undoing turn 1 brings back the rounded corners and **keeps gray**. Open **File history** to inspect all three turns. [Example log](examples/rewrites/session.jsonl) · [Matching rules](SECURITY.md#later-writes)
+
 **Fourteen files?** [Try the multi-project example](https://placidusaxalarak.github.io/keepmine/#workspace). Sort by **Held first** to locate the conflict. Filter by `index.ts` to find three different paths. **Select only this file** narrows the patch. Filtering by itself changes navigation only.
 
 **No usable log?** Go to Open session → **Compare three versions**. Supply the text before the edit, immediately after, and now. Or provide a unified Git diff you trust. No hooks or setup before the mistake.
@@ -38,12 +40,20 @@ Pipe a diff directly from a trusted repository. Replace `HEAD` with a commit you
 git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | npx -y github:PlacidusaxAlarak/keepmine --session -
 ~~~
 
-Use `--only src/index.ts` for one exact relative path. When both Git object IDs match the file versions, even repeated blocks or a cleared file can be reviewed. If the file has changed since that commit, KeepMine falls back to exact context matching. [Checks and limits](SECURITY.md#git-evidence).
+Use `--only src/index.ts` for one exact relative path. When both Git object IDs match the file versions, even repeated blocks or a cleared file can be reviewed.
+
+**Changed the file again?** Replace `src/app.ts` below with one trusted path. Extra context can supply both complete versions for a three-way comparison. The diff can include the entire file. Keep it private.
+
+~~~sh
+git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 HEAD -- src/app.ts | npx -y github:PlacidusaxAlarak/keepmine --session -
+~~~
+
+[See a later edit in blue](https://placidusaxalarak.github.io/keepmine/#nearby). The color returns to teal and the hand-edited margin stays at 24px. Check that nearby changes still make sense together. Incomplete evidence may require exact context matching. [Checks and limits](SECURITY.md#git-evidence) · [Tests on 180 public changes](research/field.md)
 
 To use a pinned CLI without a Git installation, fetch the release directly with Node.js 20+ and npm.
 
 ~~~sh
-npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.4.0/keepmine-1.4.0.tgz --recent
+npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.5.0/keepmine-1.5.0.tgz --recent
 ~~~
 
 ### Where did the tokens go?
@@ -73,7 +83,7 @@ On Windows, use your profile folder for ~. Locations and fields vary by version.
 
 **KeepMine writes nothing to your project or Git index.** It shows the reverse of one recorded turn, with switches for individual changes. Export a patch, or a ZIP containing the proposed files, patch and review manifest. Inspect the complete diff. A ZIP contains only changed files and is not a backup.
 
-- Full versions use a three-way comparison. For partial patches the tool looks for an exact, unique match and checks the surrounding lines. Repeated edits unwind last to first.
+- Full versions use a three-way comparison. For partial patches the tool looks for an exact, unique match and checks the surrounding lines. Repeated edits unwind last to first. Later writes in the same log can protect matching text. Separate sessions have no assumed order.
 - Overlaps, ambiguous matches, unreadable files and uncertain deletions are held. Newly created files are kept unless you explicitly include their removal and their text still matches. Codex add and Claude Code create can describe [writes to existing files](SECURITY.md#a-creation-record-can-be-misleading), so KeepMine blocks removal from those records.
 - A missing upload never implies deletion. When the log contains a full copy, you can download it separately even without the current file. The review manifest lists every path in scope, including files omitted from the patch.
 - Unlogged writes, shell effects, moves, binary files and remote state may be missing. A clean textual inverse can still break code. Inspect and test it.

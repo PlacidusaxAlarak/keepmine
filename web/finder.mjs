@@ -1,6 +1,6 @@
 // A single session can be searched offline. --recent also supplies a
 // bounded set of other sessions whose recorded roots matched this project.
-function findDialog() {
+function findDialog(path = '') {
   const r = review
   if (!r) return
   const local = r.catalog.length
@@ -10,7 +10,8 @@ function findDialog() {
     if (r.recent.limited) notes.push(L('Large or older sessions may be missing.','较大或较早的会话可能未列出。'))
     if (r.recent.skipped) notes.push(quantity(r.recent.skipped,'log skipped','logs skipped','份日志已跳过'))
   }
-  dialog(L('Find a turn','查找改动轮次'),
+  dialog(path?L('File history','文件历史'):L('Find a turn','查找改动轮次'),
+    (path?'<p class="history-path"><bdi>'+esc(path)+'</bdi></p>':'')+
     '<div class="find-field">' + icon('search',18) + '<input id="query" type="search" maxlength="200" ' +
     aria(hint) + ' placeholder="' + hint + '" autocomplete="off" autocapitalize="none" spellcheck="false"></div>' +
     '<div class="find-summary"><span id="find-count" role="status"></span><span>' +
@@ -18,8 +19,11 @@ function findDialog() {
     '<div class="find-results" id="matches"></div>' +
     (notes.length ? '<div class="warnings">' + esc(notes.join(' ')) + '</div>' : '') +
     '<div class="find-tip">' + icon('lock',14) +
+    (path?L('Only loaded records appear. Later-write checks use the selected session only.',
+      '仅显示已载入的记录。判断后续写入时只使用选中会话中的记录。'):
     L('Local search uses the first 100 characters of a request and its file paths.',
-      '仅在本机检索，使用需求开头的 100 个字符和文件路径。') + '</div>', 'finder')
+      '仅在本机检索，使用需求开头的 100 个字符和文件路径。')) + '</div>', 'finder')
+  el('query').exactPath = path
   el('query').addEventListener('input',showMatches)
   showMatches()
   el('query').focus()
@@ -27,7 +31,9 @@ function findDialog() {
 
 function showMatches() {
   const r = review
-  const {results, count} = findTurns(r.rows, el('query').value)
+  const exact = el('query').exactPath
+  const rows = exact ? r.rows.filter(row=>row.paths.includes(exact)) : r.rows
+  const {results, count} = findTurns(rows, el('query').value)
   const countText = quantity(count,'turn','turns','轮改动')
   el('find-count').textContent = count > results.length ?
     L('Showing '+results.length+' of '+count+' · refine to see more',
@@ -36,8 +42,11 @@ function showMatches() {
   box.innerHTML = results.map(({group,index,paths,time,file}) => {
     const s = r.catalog[group], t = s.turns[index]
     const current = r.session===s && r.index===index
+    if (exact) file=paths.indexOf(exact)
+    const later = exact && s===r.session && r.plan.files[r.file].laterTurns?.includes(t.number)
     const label = s.source + (r.catalog.length>1 ? ' · '+L('Session ','会话 ')+(group+1) : '') +
-      ' · '+L('Turn '+t.number,'第 '+t.number+' 轮')
+      ' · '+L('Turn '+t.number,'第 '+t.number+' 轮') +
+      (later?L(' · later write',' · 后续写入'):current&&exact?L(' · selected',' · 当前选择'):'')
     const title = t.title || quantity(paths.length,'edited file','edited files','个文件有改动')
     return button('pick','<span class="match-meta"><span>' + esc(label) + '</span><span>' + esc(time) +
       '</span></span><strong dir="auto">' + esc(title) + '</strong>' +

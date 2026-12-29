@@ -22,7 +22,8 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  keepmine --recent                  Find turns in up to 12 project sessions',
   '                                     (Codex, Claude Code and Gemini CLI)',
   '  keepmine --session PATH            Open one log, export or Git diff',
-  '  git show --format= --no-color --full-index HEAD | keepmine --session -',
+  '  git show --format= --no-color --no-textconv --no-ext-diff --full-index HEAD | keepmine --session -',
+  '  Add -U60000 before HEAD for whole-file context. Limit to one path and keep the diff private.',
   '  keepmine --usage --latest          Inspect recorded counts without reading your code',
   '  keepmine --usage --session A.jsonl --compare B.jsonl',
   '',
@@ -178,12 +179,13 @@ async function main() {
   await prepareGitEvidence(session,files)
   if (recent) recent.unreadable = workspace.unreadable
   if (plain) {
-    const plan = planTurn(turn, files, { unreadable:new Set(workspace.unreadable) })
+    const plan = planTurn(turn, files, { session, unreadable:new Set(workspace.unreadable) })
     if (args.json) return console.log(JSON.stringify(receipt(session,turn,plan),null,2))
     console.error(session.source + ' · turn ' + turn.number + ' · ' + plan.changed +
       ' file(s) in patch · ' + plan.blocked + ' held · ' + plan.already + ' already undone')
     if (Object.keys(session.warnings).length) console.error('Coverage notes: '+JSON.stringify(session.warnings))
     if (plan.blocked) console.error('Review held items in the browser or with --json. The patch can be partial.')
+    if (plan.nearby) console.error(plan.nearby + ' selected change(s) near later edits. Check their context and test together.')
     if (process.stdout.isTTY && displayText(plan.patch) !== plan.patch)
       throw new Error('Patch contains display controls. Use the browser preview or redirect stdout to a file for inspection.')
     process.stdout.write(plan.patch)

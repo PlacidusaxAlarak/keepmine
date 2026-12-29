@@ -7,7 +7,7 @@ import { Script } from 'node:vm'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const read = f => readFileSync(f, 'utf8').trimEnd()
 const marker = read('web/mark.svg')
-const pages = ['src/common','src/records','src/diff','src/unified','src/git-evidence','src/parse','src/engine','src/archive','src/history','src/usage','src/scenario',
+const pages = ['src/common','src/records','src/diff','src/unified','src/git-evidence','src/parse','src/following','src/engine','src/archive','src/history','src/usage','src/scenario',
   'web/coast','web/icons','web/copy','web/demo','web/versions','web/finder','web/files','web/usage','web/ui']
 const script = [
   "(() => { 'use strict';",
@@ -15,6 +15,8 @@ const script = [
   'const VERSION = ' + JSON.stringify(JSON.parse(read('package.json')).version) + ';',
   'const DEMO = ' + JSON.stringify({
     log: read('examples/rollout-demo.jsonl'),
+    rewrites: read('examples/rewrites/session.jsonl'),
+    theme: read('examples/rewrites/theme.css') + '\n',
     current: read('examples/coast/scene.json') + '\n',
     conflict: read('examples/overlap/scene.json') + '\n'
   }) + ';',
