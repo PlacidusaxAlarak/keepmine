@@ -1,0 +1,15 @@
+{
+  "sky": {
+    "aurora": false,
+    "moon": "crescent",
+    "stars": 88,
+    "color": "indigo"
+  },
+  "sea": {
+    "sailboat": true,
+    "wind": 6
+  },
+  "shore": {
+    "lighthouse": true
+  }
+}

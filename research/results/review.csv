@@ -1,0 +1,70 @@
+url,created,state,judgement,why
+https://github.com/anomalyco/opencode/issues/67653,2026-12-02T03:18:06Z,NOT_PLANNED,X,"Subagent lifecycle or delivery, no specific file rollback"
+https://github.com/anomalyco/opencode/issues/68335,2026-12-04T16:51:42Z,NOT_PLANNED,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/68742,2026-12-06T17:16:51Z,DUPLICATE,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/69235,2026-12-08T20:58:58Z,NOT_PLANNED,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/69768,2026-12-10T21:00:14Z,NOT_PLANNED,A,Concurrent configuration write outside per-turn undo
+https://github.com/anomalyco/opencode/issues/69980,2026-12-11T10:53:54Z,NOT_PLANNED,A,Checkpoint-bounded diff review over multiple turns
+https://github.com/anomalyco/opencode/issues/70071,2026-12-11T16:07:46Z,NOT_PLANNED,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/70503,2026-12-12T23:05:24Z,COMPLETED,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/71355,2026-12-15T15:26:11Z,DUPLICATE,D,Whole-tree attribution can include another session (same upstream #54026)
+https://github.com/anomalyco/opencode/issues/71883,2026-12-16T22:35:22Z,COMPLETED,A,Forked conversation disagrees with restored disk state
+https://github.com/anomalyco/opencode/issues/73337,2026-12-19T03:10:09Z,OPEN,X,Plugin notifications on moving a session
+https://github.com/anomalyco/opencode/issues/73533,2026-12-19T14:11:30Z,OPEN,X,"Subagent lifecycle or delivery, no specific file rollback"
+https://github.com/anomalyco/opencode/issues/73554,2026-12-19T15:45:54Z,OPEN,A,Old checkpoint store not located after project move
+https://github.com/anomalyco/opencode/issues/74377,2026-12-21T10:35:59Z,OPEN,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/74580,2026-12-21T15:56:06Z,DUPLICATE,D,Whole-tree attribution can include another session (same upstream #54026)
+https://github.com/anomalyco/opencode/issues/74811,2026-12-21T23:07:45Z,OPEN,X,"Subagent lifecycle or delivery, no specific file rollback"
+https://github.com/anomalyco/opencode/issues/75325,2026-12-22T17:01:02Z,OPEN,X,"Conversation state, prompt boundaries or model replay"
+https://github.com/anomalyco/opencode/issues/75856,2026-12-24T08:53:13Z,NOT_PLANNED,X,"Subagent lifecycle or delivery, no specific file rollback"
+https://github.com/anomalyco/opencode/issues/75940,2026-12-24T15:22:25Z,DUPLICATE,D,Whole-tree attribution can include another session (same upstream #54026)
+https://github.com/anomalyco/opencode/issues/76192,2026-12-25T14:00:04Z,COMPLETED,D,Restore stops after a file becomes a directory
+https://github.com/anomalyco/opencode/issues/76245,2026-12-25T20:33:40Z,OPEN,D,Need separate choices for rewinding chat and files
+https://github.com/anomalyco/opencode/issues/76580,2026-12-27T07:50:48Z,DUPLICATE,D,Step removed but its file writes left behind
+https://github.com/anomalyco/opencode/issues/76834,2026-12-28T09:53:33Z,OPEN,D,Pre-image too large. Undo can mistake a pre-existing file for a new one
+https://github.com/anthropics/claude-code/issues/114788,2026-12-07T09:06:25Z,OPEN,X,Prompt editor undo buffer
+https://github.com/anthropics/claude-code/issues/115191,2026-12-08T14:47:32Z,OPEN,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115292,2026-12-08T15:47:40Z,OPEN,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115317,2026-12-08T15:52:31Z,DUPLICATE,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115330,2026-12-08T15:55:25Z,OPEN,D,Guard file rollback against a newer revision
+https://github.com/anthropics/claude-code/issues/115347,2026-12-08T15:58:32Z,OPEN,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115369,2026-12-08T16:03:43Z,DUPLICATE,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115399,2026-12-08T16:10:36Z,OPEN,D,Checkpoint omissions for shell or delegated file edits (one reporting account)
+https://github.com/anthropics/claude-code/issues/115506,2026-12-08T17:56:40Z,OPEN,X,Worktree sync or autonomous orchestration
+https://github.com/anthropics/claude-code/issues/115535,2026-12-08T18:03:14Z,OPEN,X,Worktree sync or autonomous orchestration
+https://github.com/anthropics/claude-code/issues/116001,2026-12-10T04:26:01Z,NOT_PLANNED,A,"Unintended model change, not a rollback facility"
+https://github.com/anthropics/claude-code/issues/116211,2026-12-10T21:23:09Z,OPEN,A,Remote access or visibility of rewind control
+https://github.com/anthropics/claude-code/issues/116598,2026-12-12T09:24:38Z,OPEN,A,Remote access or visibility of rewind control
+https://github.com/anthropics/claude-code/issues/117684,2026-12-16T03:43:03Z,OPEN,D,Unusable checkpoint content risks overwriting live file
+https://github.com/anthropics/claude-code/issues/118228,2026-12-17T17:01:08Z,OPEN,X,"Model selection, prompt list, deletion or transcript resume"
+https://github.com/anthropics/claude-code/issues/119062,2026-12-20T17:50:18Z,OPEN,X,"Model selection, prompt list, deletion or transcript resume"
+https://github.com/anthropics/claude-code/issues/119784,2026-12-23T01:43:57Z,OPEN,X,"Model selection, prompt list, deletion or transcript resume"
+https://github.com/anthropics/claude-code/issues/120769,2026-12-26T23:30:12Z,OPEN,X,"Model selection, prompt list, deletion or transcript resume"
+https://github.com/cline/cline/issues/16126,2026-12-17T02:54:03Z,OPEN,X,"Checkpoint implementation, unrelated to undo selection"
+https://github.com/cline/cline/issues/16206,2026-12-23T20:59:53Z,OPEN,A,Restore enabled for an already-restored step
+https://github.com/google-gemini/gemini-cli/issues/30834,2026-12-14T20:35:25Z,OPEN,D,Line endings prevent reversing a write
+https://github.com/google-gemini/gemini-cli/issues/31004,2026-12-22T08:59:25Z,OPEN,D,Restored files can disappear again during cleanup
+https://github.com/google-gemini/gemini-cli/issues/31048,2026-12-24T12:19:00Z,OPEN,D,Rejected edit recorded as reversible
+https://github.com/google-gemini/gemini-cli/issues/31050,2026-12-24T15:19:23Z,OPEN,D,Pre-compression file edit omitted from list
+https://github.com/google-gemini/gemini-cli/issues/31051,2026-12-24T15:30:28Z,OPEN,D,Delegated file edit missing from rewind
+https://github.com/google-gemini/gemini-cli/issues/31125,2026-12-28T22:07:59Z,OPEN,D,"Same basename, two different affected paths"
+https://github.com/microsoft/vscode/issues/351257,2026-11-30T17:05:22Z,COMPLETED,X,"Chat restore, confirmation, command or runtime state"
+https://github.com/microsoft/vscode/issues/351471,2026-12-01T17:25:10Z,OPEN,X,"Chat restore, confirmation, command or runtime state"
+https://github.com/microsoft/vscode/issues/352034,2026-12-04T17:40:39Z,COMPLETED,X,"Chat restore, confirmation, command or runtime state"
+https://github.com/microsoft/vscode/issues/352344,2026-12-07T10:36:28Z,OPEN,D,No change controls for file edits after user reply
+https://github.com/microsoft/vscode/issues/353428,2026-12-14T08:20:17Z,OPEN,D,Shell file changes missing from review or restore
+https://github.com/microsoft/vscode/issues/353891,2026-12-16T19:17:32Z,OPEN,D,Shell file changes missing from review or restore
+https://github.com/microsoft/vscode/issues/354393,2026-12-20T07:09:09Z,OPEN,X,"Chat restore, confirmation, command or runtime state"
+https://github.com/openai/codex/issues/64801,2026-11-30T20:11:23Z,OPEN,X,Launch or conversation history issue
+https://github.com/openai/codex/issues/65648,2026-12-04T07:38:08Z,OPEN,D,Review and undo a particular turn independently
+https://github.com/openai/codex/issues/66622,2026-12-09T12:38:32Z,OPEN,D,Review and undo a particular turn independently
+https://github.com/openai/codex/issues/67164,2026-12-11T14:26:26Z,OPEN,D,Attempted rollback did not restore the application
+https://github.com/openai/codex/issues/67183,2026-12-11T14:38:41Z,OPEN,A,"Lost hosted workspace, handoff or whole-project backup"
+https://github.com/openai/codex/issues/67766,2026-12-13T22:30:26Z,OPEN,A,"Lost hosted workspace, handoff or whole-project backup"
+https://github.com/openai/codex/issues/67949,2026-12-14T16:01:31Z,OPEN,A,"Checkpoint storage / side effects, not selecting the edit"
+https://github.com/openai/codex/issues/67953,2026-12-14T16:18:24Z,OPEN,D,Review and undo a particular turn independently
+https://github.com/openai/codex/issues/69435,2026-12-19T16:27:58Z,OPEN,A,"Lost hosted workspace, handoff or whole-project backup"
+https://github.com/openai/codex/issues/69700,2026-12-20T23:34:15Z,OPEN,A,"Checkpoint storage / side effects, not selecting the edit"
+https://github.com/openai/codex/issues/70325,2026-12-23T13:20:24Z,OPEN,A,"Lost hosted workspace, handoff or whole-project backup"
+https://github.com/openai/codex/issues/70672,2026-12-25T04:42:57Z,OPEN,X,Launch or conversation history issue
+https://github.com/zed-industries/zed/discussions/68593,2026-12-29T03:51:04Z,OPEN,D,File restoration should be optional when rewinding a turn

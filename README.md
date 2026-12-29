@@ -1,0 +1,90 @@
+# KeepMine
+
+**Undo one AI coding turn. Keep your later edits.**
+
+[**Try it in your browser**](https://placidusaxalarak.github.io/keepmine/) · [Download the offline HTML](https://github.com/PlacidusaxAlarak/keepmine/releases/latest/download/keepmine.html) · [中文](README.zh-CN.md) · [What developers reported](research/README.md)
+
+The agent removed the northern lights. Another turn added a boat. You drew the lighthouse. **Bring back the sky without losing either.**
+
+[![The interactive comparison restores the aurora, keeps the boat and lighthouse, then holds a conflicting edit](media/demo.gif)](https://placidusaxalarak.github.io/keepmine/)
+
+The demo runs a synthetic [two-turn log](examples/rollout-demo.jsonl) and [current file](examples/coast/scene.json) in the format used by Codex. Drag the divider, click **Undo this turn**, then inspect **Patch**. Try **Simulate a conflict** to see a later change win. [Open the example in the real reviewer](https://placidusaxalarak.github.io/keepmine/#sample).
+
+## Use it on your own work
+
+**Browser.** Choose [Open session](https://placidusaxalarak.github.io/keepmine/#open), select a local log or diff, then choose your project folder or attach a current file. Everything is processed in memory. For private code, download the self-contained HTML and open it offline in a trusted browser. There is no server upload, telemetry, account or AI call.
+
+**Terminal.** Run from your project root with Node.js 20+ and Git. The first command below downloads the tool from GitHub and searches recent local Codex and Claude Code logs for the current project.
+
+~~~sh
+npx -y github:PlacidusaxAlarak/keepmine --latest
+~~~
+
+**No usable log?** Go to Open session → **Compare three versions**. Supply the text before the edit, immediately after, and now. Or provide a unified Git diff you trust. No hooks or setup before the mistake.
+
+### Where to find the edits
+
+| Source | What to open | Evidence used |
+|---|---|---|
+| Codex | ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl | Completed FileChange or successful patch_apply_end records |
+| Claude Code | ~/.claude/projects/&lt;project&gt;/*.jsonl | Successful Edit or Write results with actual file content or a structured patch |
+| Gemini CLI | ~/.gemini/tmp/&lt;project&gt;/chats/session-* | Successful file tools with filePath and original and new content. Supply the original root for absolute paths. |
+| OpenCode | Local session export JSON | Completed edit tools with per-file entries in v2 or a legacy file diff |
+| Git | A text .patch or .diff | Explicit changes you provide, with standard unified hunk headers |
+| Any editor | Three versions of one file | Full text before, after, and current |
+
+On Windows, use your profile folder for ~. Locations and fields vary by version. No agent is required to open a saved log. The browser only reads files you select. The CLI can also take an explicit session. See [format and compatibility notes](SECURITY.md).
+
+## What gets changed?
+
+**KeepMine writes nothing to your project or Git index.** It shows the reverse of one recorded turn, with switches for individual changes. Export a patch, or a ZIP containing the proposed files, patch and review manifest. Inspect the complete diff. A ZIP contains only changed files and is not a backup.
+
+- Full versions use a three-way comparison. For partial patches the tool looks for an exact, unique match and checks the surrounding lines. Repeated edits unwind last to first.
+- Overlaps, ambiguous matches, unreadable files and uncertain deletions are held. Newly created files are kept unless you explicitly include their removal and their text still matches.
+- A missing upload never implies deletion. When the log contains a full copy, you can download it separately even without the current file.
+- Unlogged writes, shell effects, moves, binary files and remote state may be missing. A clean textual inverse can still break code. Inspect and test it.
+
+### Check a recovery bundle
+
+Extract **your own** ZIP outside the project. In a disposable copy containing the same current files, check for drift between preview and use.
+
+~~~sh
+npx -y github:PlacidusaxAlarak/keepmine --verify ../keepmine/review.json
+git apply --check ../keepmine/undo.patch
+~~~
+
+The verifier compares full file bytes and reconstructs the expected patch. It detects edits even outside the patch context. The manifest is unsigned. Only trust a bundle you created and reviewed. Once satisfied, apply the patch **in the copy**, run the project's tests, and inspect the result.
+
+~~~sh
+git apply ../keepmine/undo.patch
+~~~
+
+## Run from source
+
+~~~sh
+git clone https://github.com/PlacidusaxAlarak/keepmine.git
+cd keepmine
+npm run check
+node bin/keepmine.mjs --demo
+~~~
+
+No npm install step. The app, builder and Node tests have zero package dependencies. Git is used by integration tests. The optional [browser suite](tests/browser.py) uses Python Playwright.
+
+~~~sh
+node bin/keepmine.mjs --demo --list
+node bin/keepmine.mjs --demo --turn 1 --patch
+node bin/keepmine.mjs --session /path/to/log.jsonl --root /path/to/project --list
+node bin/keepmine.mjs --session /path/to/log.jsonl --root /path/to/project --turn 3 --json
+~~~
+
+CLI output modes include --list for recorded turns, --patch for stdout, and --json for a receipt without source text or prompts. --patch exits 2 when any item is held or no patch is produced. Output may be partial. --no-open prints the single-use local URL. Use --remap only for an explicitly chosen, trusted copy of a moved project.
+
+## Why this exists
+
+A [Codex user](https://github.com/openai/codex/issues/65648) wanted to undo a specific request the following day. [OpenCode reports](https://github.com/anomalyco/opencode/issues/74580) described changes crossing between concurrent sessions. A [Zed discussion](https://github.com/zed-industries/zed/discussions/68593) called for independent control over chat and files.
+
+We screened 36,009 recent public Issues and Discussions across 38 selected repositories, 37 with new posts. A focused review found 29 directly relevant threads from 21 accounts in six projects. [Read the study, counterexamples and limits](research/README.md).
+
+If this saves an edit, a star helps other developers find it. For parser problems, share a **small synthetic example** with [a new issue](https://github.com/PlacidusaxAlarak/keepmine/issues/new). Keep real transcripts private.
+
+[MIT](LICENSE) · [Privacy and limits](SECURITY.md) · [Geist font license](web/fonts/OFL.txt)

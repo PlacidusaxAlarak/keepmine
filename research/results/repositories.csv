@@ -1,0 +1,39 @@
+repository,group,stars,posts,issues,discussions,accounts,eligible,screened,direct,direct_accounts
+Aider-AI/aider,coding agents,50647,62,62,0,54,62,0,0,0
+anomalyco/opencode,coding agents,237392,3765,3765,0,2445,3754,23,7,7
+anthropics/claude-code,coding agents,160857,7885,7885,0,6106,7882,18,8,2
+cline/cline,coding agents,72429,167,119,48,123,167,2,0,0
+google-gemini/gemini-cli,coding agents,110377,237,189,48,167,183,6,6,4
+openai/codex,coding agents,140530,5442,5103,339,4623,5162,12,4,4
+astral-sh/uv,developer tools,94021,80,80,0,61,80,0,0,0
+cli/cli,developer tools,47894,171,154,17,126,157,0,0,0
+docker/compose,developer tools,39636,22,22,0,18,22,0,0,0
+microsoft/playwright,developer tools,103782,256,256,0,179,256,0,0,0
+oven-sh/bun,developer tools,97640,563,545,18,283,547,0,0,0
+pnpm/pnpm,developer tools,37400,248,215,33,105,245,0,0,0
+helix-editor/helix,editors,47486,27,19,8,23,24,0,0,0
+microsoft/vscode,editors,194851,1787,1787,0,1069,1744,7,3,3
+neovim/neovim,editors,104643,126,105,21,100,120,0,0,0
+zed-industries/zed,editors,97800,404,213,191,364,398,1,1,1
+Comfy-Org/ComfyUI,local AI,153708,202,175,27,164,183,0,0,0
+ggml-org/llama.cpp,local AI,141131,903,710,193,658,800,0,0,0
+ollama/ollama,local AI,191787,223,223,0,189,223,0,0,0
+open-webui/open-webui,local AI,162406,924,752,172,344,907,0,0,0
+vllm-project/vllm,local AI,99814,1543,1543,0,692,1543,0,0,0
+home-assistant/core,self-hosted,93422,1245,1245,0,950,1095,0,0,0
+immich-app/immich,self-hosted,124692,363,213,150,315,347,0,0,0
+jellyfin/jellyfin,self-hosted,61057,109,97,12,99,107,0,0,0
+nextcloud/server,self-hosted,38106,321,321,0,114,321,0,0,0
+rustdesk/rustdesk,self-hosted,138298,269,147,122,202,267,0,0,0
+syncthing/syncthing,self-hosted,92298,35,35,0,30,35,0,0,0
+nuxt/nuxt,web frameworks,61199,60,54,6,53,56,0,0,0
+react/react,web frameworks,251688,98,98,0,65,98,0,0,0
+sveltejs/svelte,web frameworks,90536,136,124,12,74,128,0,0,0
+vercel/next.js,web frameworks,144176,226,145,81,183,198,0,0,0
+vitejs/vite,web frameworks,85117,69,50,19,58,52,0,0,0
+vuejs/core,web frameworks,55584,44,30,14,37,34,0,0,0
+FlowiseAI/Flowise,workflows,55634,0,0,0,0,0,0,0,0
+langchain-ai/langchain,workflows,151324,175,175,0,93,175,0,0,0
+langgenius/dify,workflows,163913,390,337,53,213,346,0,0,0
+n8n-io/n8n,workflows,215902,258,258,0,167,258,0,0,0
+openclaw/openclaw,workflows,397006,7174,7174,0,1411,7164,0,0,0

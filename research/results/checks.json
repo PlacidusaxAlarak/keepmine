@@ -1,0 +1,139 @@
+{
+  "start_inclusive": "2026-11-29T08:57:32Z",
+  "end_exclusive": "2026-12-29T08:57:32Z",
+  "requested_repositories": 38,
+  "completed_streams": 76,
+  "pages": 411,
+  "raw": {
+    "posts": 36009,
+    "issues": 34425,
+    "discussions": 1584,
+    "accounts": 21244,
+    "repositories": 37,
+    "time_min": "2026-11-29T08:58:48Z",
+    "time_max": "2026-12-29T08:56:10Z"
+  },
+  "eligible": {
+    "posts": 35140,
+    "issues": 34187,
+    "discussions": 953,
+    "accounts": 20787,
+    "repositories": 37,
+    "time_min": "2026-11-29T08:58:48Z",
+    "time_max": "2026-12-29T08:56:10Z"
+  },
+  "missing_authors": 15,
+  "missing_bodies": 202,
+  "excluded_bot": 243,
+  "excluded_category_nonbot": 626,
+  "show_and_tell_raw": 622,
+  "dup_title_excess_within_repo_kind": 1172,
+  "channels": {
+    "issues": {
+      "posts": 34425,
+      "issues": 34425,
+      "discussions": 0,
+      "accounts": 20141,
+      "repositories": 37
+    },
+    "discussions": {
+      "posts": 1584,
+      "issues": 0,
+      "discussions": 1584,
+      "accounts": 1288,
+      "repositories": 21
+    }
+  },
+  "eligible_high_activity": {
+    "posts": 7884,
+    "issues": 7836,
+    "discussions": 48,
+    "accounts": 83,
+    "repositories": 24
+  },
+  "max_account_posts_eligible": 1300,
+  "cohort": {
+    "posts": 19496,
+    "issues": 19176,
+    "discussions": 320,
+    "accounts": 14562,
+    "repositories": 10
+  },
+  "reviewed": {
+    "posts": 69,
+    "issues": 68,
+    "discussions": 1,
+    "accounts": 58,
+    "repositories": 7
+  },
+  "decisions": {
+    "X": 26,
+    "A": 14,
+    "D": 29
+  },
+  "direct": {
+    "posts": 29,
+    "issues": 28,
+    "discussions": 1,
+    "accounts": 21,
+    "repositories": 6,
+    "time_min": "2026-12-04T07:38:08Z",
+    "time_max": "2026-12-29T03:51:04Z"
+  },
+  "direct_states": {
+    "DUPLICATE": 6,
+    "COMPLETED": 1,
+    "OPEN": 22
+  },
+  "direct_without_duplicates": {
+    "posts": 23,
+    "issues": 22,
+    "discussions": 1,
+    "accounts": 17,
+    "repositories": 6
+  },
+  "direct_lower_activity": {
+    "posts": 21,
+    "issues": 20,
+    "discussions": 1,
+    "accounts": 19,
+    "repositories": 6
+  },
+  "direct_both_filters": {
+    "posts": 17,
+    "issues": 16,
+    "discussions": 1,
+    "accounts": 15,
+    "repositories": 6
+  },
+  "direct_without_two_largest_agent_repos": {
+    "posts": 17,
+    "issues": 16,
+    "discussions": 1,
+    "accounts": 15,
+    "repositories": 4
+  },
+  "direct_by_ten_days": [
+    {
+      "posts": 9,
+      "issues": 9,
+      "discussions": 0,
+      "accounts": 3,
+      "repositories": 3
+    },
+    {
+      "posts": 8,
+      "issues": 8,
+      "discussions": 0,
+      "accounts": 8,
+      "repositories": 5
+    },
+    {
+      "posts": 12,
+      "issues": 11,
+      "discussions": 1,
+      "accounts": 10,
+      "repositories": 3
+    }
+  ]
+}

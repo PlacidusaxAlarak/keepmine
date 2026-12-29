@@ -1,0 +1,55 @@
+group,theme,eligible,posts,issues,discussions,accounts,repositories,lower_activity_posts
+all,stalls,35140,959,954,5,815,31,810
+all,usage,35140,502,495,7,479,16,478
+all,resources,35140,142,139,3,135,23,130
+all,sessions,35140,949,938,11,711,21,697
+all,rollback,35140,397,392,5,306,30,286
+all,upgrades,35140,438,432,6,369,27,353
+agent+editor,stalls,19496,583,582,1,531,9,538
+agent+editor,usage,19496,451,444,7,435,6,443
+agent+editor,resources,19496,50,49,1,50,7,47
+agent+editor,sessions,19496,649,641,8,604,8,611
+agent+editor,rollback,19496,200,196,4,171,9,163
+agent+editor,upgrades,19496,205,205,0,200,6,200
+coding agents,stalls,17210,532,531,1,484,6,492
+coding agents,usage,17210,446,439,7,430,5,438
+coding agents,resources,17210,38,37,1,38,5,38
+coding agents,sessions,17210,591,586,5,550,6,557
+coding agents,rollback,17210,172,172,0,144,6,137
+coding agents,upgrades,17210,191,191,0,186,4,186
+editors,stalls,2286,51,51,0,48,3,46
+editors,usage,2286,5,5,0,5,1,5
+editors,resources,2286,12,12,0,12,2,9
+editors,sessions,2286,58,55,3,55,2,54
+editors,rollback,2286,28,24,4,27,3,26
+editors,upgrades,2286,14,14,0,14,2,14
+local AI,stalls,3656,108,106,2,95,5,90
+local AI,usage,3656,10,10,0,8,3,7
+local AI,resources,3656,65,64,1,63,5,60
+local AI,sessions,3656,25,24,1,18,4,14
+local AI,rollback,3656,77,76,1,61,5,65
+local AI,upgrades,3656,17,15,2,14,4,13
+workflows,stalls,7943,169,169,0,103,4,89
+workflows,usage,7943,37,37,0,32,4,25
+workflows,resources,7943,12,12,0,9,3,8
+workflows,sessions,7943,266,266,0,80,3,63
+workflows,rollback,7943,91,91,0,49,4,33
+workflows,upgrades,7943,133,133,0,83,3,68
+web frameworks,stalls,566,14,14,0,12,3,14
+web frameworks,usage,566,0,0,0,0,0,0
+web frameworks,resources,566,3,3,0,3,2,3
+web frameworks,sessions,566,1,1,0,1,1,1
+web frameworks,rollback,566,5,5,0,4,3,4
+web frameworks,upgrades,566,14,13,1,8,4,7
+developer tools,stalls,1307,33,33,0,31,5,31
+developer tools,usage,1307,0,0,0,0,0,0
+developer tools,resources,1307,3,3,0,3,2,3
+developer tools,sessions,1307,2,2,0,2,2,2
+developer tools,rollback,1307,6,6,0,6,4,4
+developer tools,upgrades,1307,9,9,0,9,4,9
+self-hosted,stalls,2172,52,50,2,45,5,48
+self-hosted,usage,2172,4,4,0,4,3,3
+self-hosted,resources,2172,9,8,1,8,4,9
+self-hosted,sessions,2172,6,4,2,6,3,6
+self-hosted,rollback,2172,18,18,0,17,5,17
+self-hosted,upgrades,2172,60,57,3,55,6,56

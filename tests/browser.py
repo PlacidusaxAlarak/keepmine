@@ -1,0 +1,179 @@
+"""Optional offline end-to-end checks. Install Playwright for Python and its browsers first."""
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = (ROOT / 'docs/index.html').as_uri()
+DEMO = ROOT / 'examples/rollout-demo.jsonl'
+FOLDER = ROOT / 'examples/coast'
+BASE = (FOLDER / 'scene.json').read_text()
+TARGET = BASE.replace('false', 'true').replace('18', '320')
+
+def button(page, key):
+    return page.locator(f'button[data-act="{key}"]').first
+
+def click(page, key):
+    button(page, key).click(timeout=5000)
+
+def downloaded(page, key):
+    with page.expect_download(timeout=7000) as pending:
+        click(page, key)
+    file = pending.value
+    data = file.path().read_bytes()
+    assert data
+    return data
+
+def assert_zip(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        assert z.testzip() is None
+        assert sorted(z.namelist()) == ['files/scene.json','review.json','undo.patch']
+        assert z.read('files/scene.json').decode() == TARGET
+        report = json.loads(z.read('review.json'))
+        assert report['turn'] == 1 and report['source'] == 'Codex'
+        assert report['files'][0]['action'] == 'edit'
+        patch = z.read('undo.patch')
+        assert b'+    "stars": 320' in patch
+        with tempfile.TemporaryDirectory() as root:
+            f = Path(root, 'scene.json')
+            f.write_bytes(BASE.encode())
+            with tempfile.TemporaryDirectory() as bundle:
+                z.extractall(bundle)
+                subprocess.run(['node',str(ROOT/'bin/keepmine.mjs'),'--verify',str(Path(bundle,'review.json'))],
+                               cwd=root,check=True,capture_output=True)
+                f.write_bytes((BASE+'changed').encode())
+                mismatch=subprocess.run(['node',str(ROOT/'bin/keepmine.mjs'),'--verify',str(Path(bundle,'review.json'))],
+                               cwd=root,capture_output=True)
+                assert mismatch.returncode == 1 and b'Current file changed' in mismatch.stderr
+                f.write_bytes(BASE.encode())
+            subprocess.run(['git','init','-q'],cwd=root,check=True)
+            for cmd in [['--check'],[]]:
+                subprocess.run(['git','apply',*cmd,'-'],input=patch,cwd=root,check=True)
+            assert f.read_bytes() == TARGET.encode()
+
+def check(browser):
+    page = browser.new_page(locale='en-US', viewport={'width': 1280, 'height': 720}, reduced_motion='reduce')
+    page.set_default_timeout(5000)
+    errors = []
+    requests = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    page.on('console',lambda m: errors.append(m.text) if m.type == 'error' else None)
+    page.on('request',lambda request: requests.append(request.url) if request.url.startswith(('http:', 'https:')) else None)
+    start = time.perf_counter()
+    page.goto(PAGE)
+    page.wait_for_selector('#scene')
+    ready = time.perf_counter()
+    assert button(page,'undo').bounding_box()['y'] + 45 <= 720
+    assert page.locator('#scrub').input_value() == '28'
+    click(page,'undo')
+    assert page.locator('#scrub').input_value() == '0'
+    end = time.perf_counter()
+    print('Synthetic desktop run to scene %.0f ms / to click %.0f ms' % ((ready-start)*1000,(end-start)*1000),flush=True)
+    click(page,'export')
+    assert_zip(downloaded(page,'zip'))
+    click(page,'close')
+    click(page,'reset')
+    click(page,'conflict')
+    assert page.locator('.mini-edit:disabled').count() == 1
+    click(page,'patch')
+    text = page.locator('.demo-patch').inner_text()
+    assert '"aurora": true' in text and '"stars": 320' not in text
+    click(page,'block')
+    assert button(page,'export').is_disabled()
+    click(page,'reset')
+    click(page,'open')
+    page.locator('#log').set_input_files(DEMO)
+    page.wait_for_selector('#turns')
+    assert button(page,'export').is_disabled()
+    page.locator('#turns').select_option('0')
+    page.locator('#current').set_input_files(FOLDER/'scene.json')
+    page.wait_for_selector('.select-block.on')
+    click(page,'block')
+    assert page.locator('.select-block.on').count() == 1
+    click(page,'bulk')
+    assert page.locator('.select-block.on').count() == 2
+    page.locator('[data-tab="result"]').click()
+    assert page.locator('.patch.result').text_content() == TARGET
+    click(page,'export')
+    assert_zip(downloaded(page,'zip'))
+    click(page,'close')
+    click(page,'lang')
+    assert page.locator('html').get_attribute('lang') == 'zh-CN'
+    click(page,'home')
+    click(page,'clear')
+    click(page,'open')
+    click(page,'three')
+    click(page,'fillExample')
+    click(page,'compareVersions')
+    page.locator('[data-tab="result"]').click()
+    assert 'color: teal;' in page.locator('.patch.result').text_content()
+    assert 'margin: 24px;' in page.locator('.patch.result').text_content()
+    click(page,'open')
+    click(page,'paste')
+    page.fill('#paste','{"not-a-log":true}')
+    click(page,'readPaste')
+    assert page.locator('#problem').is_visible()
+    page.fill('#paste','--- a/test.html\n+++ b/test.html\n@@ -1,3 +1,3 @@\n hi\n-<script>bad()</script>\n+<img onerror="bad()">\n bye\n')
+    click(page,'readPaste')
+    assert page.locator('.block .patch img,.block .patch script').count() == 0
+    assert page.locator('.block .patch').text_content().find('<script>') >= 0
+    assert not requests, requests
+    assert not errors, errors
+    page.close()
+    for locale in ['en-US','zh-CN']:
+        p=browser.new_page(locale=locale, reduced_motion='reduce')
+        p.on('pageerror',lambda exc:errors.append(str(exc)))
+        p.goto(PAGE)
+        for w,h in [(320,700),(375,812),(390,844),(430,932),(600,880),(768,1024),(820,740),(1024,768),(1366,768),(1536,864)]:
+            p.set_viewport_size({'width':w,'height':h})
+            assert p.evaluate('document.documentElement.scrollWidth') <= w, (locale,w)
+            a = button(p,'undo').bounding_box()
+            assert a['x']>=0 and a['x'] + a['width']<=w
+            if w>=1001 or w<=430: assert a['y']+a['height'] <= h, (locale,w,a)
+        p.set_viewport_size({'width':375,'height':812})
+        click(p, 'open')
+        click(p, 'sample')
+        assert p.evaluate('document.documentElement.scrollWidth')<=375
+        click(p, 'export')
+        assert p.evaluate('document.querySelector("dialog").scrollWidth <= document.querySelector("dialog").clientWidth + 1')
+        p.close()
+    assert not errors,errors
+
+def cli_check(browser):
+    proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
+    try:
+        proc.stdout.readline()
+        url = proc.stdout.readline().strip()
+        assert re.fullmatch(r'http://127\.0\.0\.1:\d+/[a-f0-9]{48}',url)
+        p=browser.new_page()
+        p.goto(url)
+        assert p.locator('.select-block.on').count()==2
+        click(p,'export')
+        assert_zip(downloaded(p,'zip'))
+        p.close()
+        assert proc.wait(timeout=10)==0
+    finally:
+        if proc.poll() is None: proc.terminate()
+
+if __name__=='__main__':
+    with sync_playwright() as playwright:
+        for name in sys.argv[1:] or ['chromium']:
+            options={}
+            if name=='chromium' and os.environ.get('KM_CHROME'):
+                options['executable_path']=os.environ['KM_CHROME']
+            b=getattr(playwright,name).launch(**options)
+            try:
+                print(name,b.version,flush=True)
+                check(b)
+                cli_check(b)
+                print('PASS',name,flush=True)
+            finally:
+                b.close()

@@ -1,0 +1,38 @@
+# Privacy, compatibility and reporting
+
+KeepMine is a local review tool. It never applies changes to your working directory, changes Git refs, stages files, executes log commands, calls a model or sends a session to a backend.
+
+## Before you open a log
+
+- Only use input you are authorized to inspect. Transcripts can contain secrets and unrelated conversations. The parser ignores many private-looking paths, including .env and private key files. It cannot recognize every secret inside source code.
+- Use the downloaded HTML offline in a trusted browser profile for sensitive work. The hosted page requires a normal page load. Explicit links to GitHub are external navigations. After the HTML loads, the comparison uses no external requests, cookies or application storage. It never renders user code as a live page.
+- File and folder pickers expose selected names to the page. The folder reader decodes only matching relative paths. An individual attachment uses the path you explicitly selected in the review. Recheck the parent folder when two files have the same name.
+- Start the CLI in a specific trusted project. The package manager may contact GitHub, use its normal caches and install the tool before startup. Review or clone the code first if this matters. No CLI dependencies or lifecycle scripts are required.
+- Only --latest requests automatic discovery. It searches configured Codex session folders and the project-specific Claude Code directory. It examines up to 500 recent candidates, up to 45 dated Codex folders and 256 MiB of candidate logs after prefix checks. It stops at the first readable session with supported edits for the exact project it recognizes. Nested sessions, subagents, custom paths, network mounts and large rollouts may need manual input.
+- Browser review from the CLI uses one unguessable URL on 127.0.0.1, served once or expired after three minutes. Treat this URL as private. No URL is needed for --list, --json, --patch or --verify. The CLI rejects symbolic links and multi-link files in the project paths it reads. These checks are not an isolation boundary against a hostile process changing paths concurrently.
+- The page keeps current state in memory. Close the tab when done. Browser history, clipboard, downloads, terminal history and extension behavior are outside the app's control. ZIPs include full proposed files and may include private content.
+
+## Evidence and limits
+
+| Input | Supported evidence | Fallback |
+|---|---|---|
+| Codex rollout JSONL | Completed FileChange items or successful patch_apply_end with add/delete content or unified_diff | Tool proposals alone excluded |
+| Claude Code JSONL | Successful Edit or Write toolUseResult records with original text and actual replacement or structuredPatch | Staged, failed and incomplete results excluded |
+| Gemini CLI JSON / JSONL | Successful replace, edit or write_file with structured resultDisplay and path | For an absolute path supply the project root. Validate turn order after history rewrites. |
+| OpenCode JSON | Completed edit, write, multiedit or apply_patch with supported per-file metadata | Sanitized exports, whole-step snapshots and summaries cannot identify individual writes |
+| Git | One unquoted, same-path unified text diff per file with standard headers | No combined diffs, renames, binary changes or mode changes |
+| Three versions | Original, agent result and current text for one relative path | Paste uses the browser's newline conventions. File selection retains original bytes. |
+
+Format support is field-based. New tool versions may omit or change records. Codex CLI 0.177.4 and Claude Code 2.1.347 were exercised with isolated test directories and canned API responses. Gemini CLI and OpenCode were initially tested using schema-based synthetic records. This does not constitute certification by those projects.
+
+The matcher is conservative. For a known full result it computes a line-based three-way inverse. For partial diffs it requires exact line and context anchors. It cannot identify authors, determine intent or verify semantic dependencies. Two edits that produce identical text are indistinguishable. It may hold a safe change, and a text match alone can be misleading. A failed tool call can also persist only part of its intended changes.
+
+Current bounds include 64 MiB per log, 2 MiB and at most 60,000 lines per UTF-8 project file, 500 referenced paths, 2,000 edit records and 100 records per file per turn. Additional limits bound comparison work. Mixed line endings, NUL bytes and unsupported paths may be skipped. The code checks for text changes, not permissions, ownership, symlinks, file modes or ACLs. ZIPs contain plain files, never a complete project backup.
+
+## Checking a ZIP
+
+Use --verify on the extracted review.json from a ZIP you generated. It reads the project and bundle, compares SHA-256 digests of the reviewed files, and rebuilds the exact patch. The manifest is not signed. It detects accidental drift, not a malicious replacement of all inputs. Verification and a later manual apply are separate actions. Stop writers, use a disposable copy and inspect the full patch before applying it. Check with [Git's apply documentation](https://git-scm.com/docs/git-apply) and run your tests.
+
+## Reporting
+
+Use [GitHub's private vulnerability report form](https://github.com/PlacidusaxAlarak/keepmine/security/advisories/new) for sensitive findings. For ordinary parser issues, file a public issue with a small invented example. Never include real session data, tokens, proprietary code, private URLs or credentials.
