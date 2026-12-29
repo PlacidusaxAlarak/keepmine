@@ -61,7 +61,7 @@ function importDialog(paste = false) {
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
     '<b>Gemini CLI</b><code>~/.gemini/tmp/&lt;project&gt;/chats/session-*</code>' +
     '<b>OpenCode</b><code>opencode session export &lt;id&gt; &gt; session.json</code>' +
-    '<b>Git</b><code>git show --format= --no-color HEAD &gt; turn.patch</code>' +
+    '<b>Git</b><code>git show --format= --no-color --full-index HEAD &gt; turn.patch</code>' +
     '<p>' + L('Windows: replace ~ with %USERPROFILE%. On macOS press ⌘⇧G in the file dialog.',
       'Windows 下用 %USERPROFILE% 替换 ~。macOS 文件对话框按 ⌘⇧G 输入路径。') + '</p></div></details>' +
     '<details><summary>' + L('Original project path (optional)','原始项目路径（可选）') + '</summary><label for="root">' +
@@ -82,6 +82,7 @@ function howDialog() {
     L('Review the resulting patch or download a ZIP of proposed files. The app never writes to your project. Check and test the patch in a copy.',
       '核对结果补丁，或下载包含建议文件的 ZIP。应用不会写入原项目。请在副本中验证补丁。') +
     '</p></li></ol><div class="dialog-buttons">' + button('sample',L('Inspect demo files','检查演示文件'),'btn') +
+    button('workspace',L('14-file example','14 文件示例'),'btn') +
     button('open',icon('open')+L('Open session','打开会话'),'btn black') + '</div>')
 }
 function privacyDialog() {
@@ -98,8 +99,8 @@ function privacyDialog() {
 }
 function cliDialog() {
   dialog(L('Run in your project','在项目目录中运行'), '<p>' +
-    L('With Node.js 20+ and Git, open a terminal in your project root. The first run downloads the tool from GitHub.',
-    '需要 Node.js 20+ 和 Git。在项目根目录打开终端，首次运行会从 GitHub 下载工具。') + '</p>' +
+    L('Open a terminal in your project root with Node.js 20+ and npm. The first run downloads this version from GitHub Releases.',
+    '需要 Node.js 20+ 和 npm。在项目根目录打开终端，首次运行会从 GitHub 发布页下载这个版本。') + '</p>' +
     codeBox(COMMAND + ' --recent') + '<p>' +
     L('Search paths and request excerpts across up to 12 matching Codex, Claude Code and Gemini CLI sessions. Referenced files load locally on 127.0.0.1.',
       '按文件名和需求片段，搜索同一项目最多 12 份 Codex、Claude Code 或 Gemini CLI 会话。只在本机读取相关文件，通过 127.0.0.1 打开。') +
@@ -109,10 +110,22 @@ function cliDialog() {
       '打开当前目录最近一份支持的 Codex 或 Claude Code 会话。') +
     '</p><b>' + L('Or specify one session','也可以指定一个会话') + '</b>' +
     codeBox(COMMAND + ' --session ./session.jsonl') +
+    '<details><summary>'+L('Read a Git commit or inspect usage','读取 Git 提交或查看用量')+'</summary><p>'+
+    L('Pipe a text diff for a trusted commit directly from Git. Review all changes in the commit.',
+      '直接从 Git 传入可信提交的文本差异。请确认这次提交中的所有改动。')+'</p>'+
+    codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | '+COMMAND+' --session -') +
+    '<p>'+L('Inspect recent local counters without opening any project files.',
+      '仅检查最近的本地计数，不打开项目文件。')+'</p>'+codeBox(COMMAND+' --usage --latest')+'</details>'+
     '<div class="privacy-note">' + icon('lock') + L('No agent hooks. No repository writes.', '不安装钩子，不写入仓库。') + '</div>')
 }
+function openWorkspaceSample() {
+  const fixture=workspaceScenario()
+  const s=parseSession(fixture.log)
+  s.example=true
+  getReview(s,fixture.files,1)
+}
 function getReview(session, files = new Map(), turnNumber, recent, skipped) {
-  if (session===sample) session = { ...sample, warnings:{...sample.warnings} }
+  if (session===sample) session = { ...sample, example:true, warnings:{...sample.warnings} }
   const index = turnNumber === undefined ? session.turns.length - 1 : session.turns.findIndex(t => t.number === turnNumber)
   if (index < 0) {
     dialog(L('No supported edits','未找到支持的改动'), '<p>' +
@@ -125,7 +138,7 @@ function getReview(session, files = new Map(), turnNumber, recent, skipped) {
   if (modal.open) modal.close()
   const catalog = [session,...(recent?.others || [])]
   review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(skipped), remove: new Set(),
-    seen: new Set(), recent, catalog, rows:indexTurns(catalog), drafts:new Map() }
+    seen: new Set(), filter:'', sort:'record', recent, catalog, rows:indexTurns(catalog), drafts:new Map() }
   updateReadable(review,new Set(recent?.unreadable || session.unreadable))
   renderShell()
   renderReview()
@@ -210,6 +223,8 @@ async function attach(files, single) {
     if (state !== review) return
     // Folder selection replaces the previous project, including on partial
     // failure. Never export a mixture of fresh files and stale copies.
+    await prepareGitEvidence(state.session,next)
+    if (state !== review) return
     updateReadable(state,unreadable)
     state.files = next; state.remove.clear(); state.seen.clear()
     renderReview()
@@ -217,9 +232,10 @@ async function attach(files, single) {
       (matched < incoming.size ? ' · ' + quantity(incoming.size-matched,'skipped','skipped','个已跳过') : ''))
   } catch (e) { problem(why(e.message)) } finally { busy = false }
 }
-function renderReview() {
+function renderReview(recompute=true) {
   const r = review, s = r.session, t = s.turns[r.index]
-  const p = r.plan = planTurn(t, r.files, r)
+  if (recompute || !r.plan) r.plan = planTurn(t,r.files,r)
+  const p=r.plan
   r.file = Math.min(r.file, p.files.length - 1)
   const f = p.files[r.file]
   r.seen.add(f.path)
@@ -232,16 +248,10 @@ function renderReview() {
     return '<option value="' + i + '" ' + (r.index===i?'selected':'') + '>' +
       esc(number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
   }).reverse().join('')
-  const list = p.files.map((file,i) => {
-    const blocked = file.actions.some(a => a.reason && a.reason!=='already')
-    const stats = !file.patch ? '' : '<span class="line-counts" title="' + L('Lines in the proposed patch','建议补丁行数') +
-      '"><span>+' + file.added + '</span><span>−' + file.removed + '</span></span>'
-    return button('file','<span class="state-dot '+(blocked?'waiting':file.patch?'ready':'')+'"></span>' +
-      '<bdi>' + esc(file.path) + '</bdi>' + (r.seen.has(file.path)?icon('eye',13):'') + stats,
-      'row-file ' + (i===r.file?'chosen-file':''), 'data-n="'+i+'" aria-pressed="'+(i===r.file)+'"')
-  }).join('')
   const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(s.source) +
     (r.catalog.length>1 ? ' · ' + L('Session ','会话 ') + (r.catalog.indexOf(s)+1) : '') +
+    (s.example?' · '+L('Synthetic example','模拟示例'):'') +
+    (s.onePath?' · '+L('Single path','限定单个路径'):'') +
     ' <span>·</span> ' + L('Read-only review','只读审阅') + '</div><h1>' +
      L('Undo a turn','按轮次撤回') + '</h1></div><div class="tool-row">' +
     button('open',icon('open')+L('Switch session','切换会话'),'btn') +
@@ -253,6 +263,12 @@ function renderReview() {
     '<input type="file" id="folder" hidden webkitdirectory multiple><input type="file" id="current" hidden></div>' +
     warnings(s)
   let body = ''
+  if (f.edits[0]?.indexStatus==='different') body+='<p class="caution">'+
+    L('This file has different bytes from both Git versions. Only unique context matches can be proposed.',
+      '当前文件与补丁的前后版本字节均不同，只会建议可根据上下文唯一定位的改动。')+'</p>'
+  if (f.edits[0]?.indexStatus==='unavailable') body+='<p class="caution">'+
+    L('This browser could not check Git object IDs. Using exact context matches.',
+      '此浏览器无法校验 Git 对象 ID，将按上下文精确匹配。')+'</p>'
   if (!isLoaded) body += '<div class="attach-note"><strong>' +
     L('Compare with the current file','请比对当前文件') + '</strong><p>' +
     (r.unreadable.has(f.path) ? why('readFailed') : L('Only recorded changes are visible. Load the current version to check for later edits.',
@@ -262,9 +278,11 @@ function renderReview() {
     '</div></div>'
   if (r.tab === 'blocks') {
     const changeable = f.actions.filter(a => !a.reason)
-    if (changeable.length > 1) {
+    if (changeable.length > 1 || p.files.length>1 && changeable.length) {
       const off = changeable.every(a => a.selected)
-      body += '<div class="bulk">' + button('bulk',off ? L('Deselect file','取消选中此文件') :
+      body += '<div class="bulk">' +
+        (p.files.length>1?button('onlyThis',L('Select only this file','只选此文件'),'text-btn'):'') +
+        button('bulk',off ? L('Deselect file','取消选中此文件') :
         L('Select available changes','选择可撤回的改动'),'text-btn','data-off="'+off+'"') + '</div>'
     }
     const maxVisible = r.limit || 80
@@ -307,15 +325,14 @@ function renderReview() {
     L('No patch for this file.','此文件没有补丁。') + '</p>'
   const tabs = [['blocks',L('Changes','可撤回项')],['live',L('Current','当前')],['result',L('Result','结果文件')],['diff',L('Patch','补丁')]]
   const snapshots = (original || snapshot) ? '<div class="snapshots">' +
-    '<span>' + L('Logged copies','日志中的副本') + '</span>' +
+    '<span>' + (f.edits[0]?.indexStatus==='matched' ?
+      L('Both Git object IDs match','已核对两个 Git 对象 ID') : L('Logged copies','日志中的副本')) + '</span>' +
     (original ? button('original',icon('download',14)+L('Before','修改前'),'text-btn','data-n="'+original.id+'"') : '') +
     (snapshot ? button('snapshot',icon('download',14)+L('After','修改后'),'text-btn','data-n="'+snapshot.id+'"') : '') +
     '</div>' : ''
   const summary = quantity(p.selected, 'change', 'changes', '处改动') + ' · ' +
     quantity(p.changed,'file','files','个文件')
-  main.innerHTML = header + '<section class="desk"><aside class="file-list"><div class="file-list-head">' +
-    L('Files','文件') + '<span>' + r.seen.size + '/' + p.files.length + L(' viewed',' 已查看') + '</span></div>' +
-    '<div class="file-rows">' + list + '</div></aside><div class="review-panel">' +
+  main.innerHTML = header + '<section class="desk">'+fileList(r)+'<div class="review-panel">' +
     '<div class="file-title">' + icon('file') + '<bdi>'+esc(f.path)+'</bdi>' +
     (isLoaded ? button('current',icon('open',14)+L('Reload','重新载入'),'text-btn'): '') +
     '</div><div class="tabbar"><div class="segment">' +
@@ -335,11 +352,14 @@ function exportDialog() {
   const p = currentPlan()
   if (!p?.patch) return
   const removing = p.files.filter(f => f.patch && f.proposed === null)
+  const hiddenChanges=review?fileEntries(review).hiddenChanges:0
   const unvisited = review ? p.files.filter(f => f.patch && !review.seen.has(f.path)).length : 0
   dialog(L('Review export','核对导出内容'),
     '<p>' + (review ? '' : L('Demo files only. ', '仅含演示文件。')) +
     quantity(p.changed,'file','files','个文件') + ' · ' +
     quantity(p.selected,'change','changes','处修改') + ' · ' + quantity(p.blocked,'item held','items held','项已保留') + '</p>' +
+    (hiddenChanges?'<p class="caution">'+quantity(hiddenChanges,'selected file outside the current filter',
+      'selected files outside the current filter','个选中文件不在当前筛选范围内')+'</p>':'')+
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
     (removing.length ? '<p class="caution">' + icon('warn')+L('Removes ','将移除 ') +
       esc(removing.map(f=>f.path).join(', ')) + '</p>' : '') +
@@ -350,13 +370,13 @@ function exportDialog() {
     '<div class="dialog-buttons">' + button('copyPatch',icon('copy',15)+L('Copy','复制'),'btn') +
     button('savePatch',icon('download',16)+'undo.patch','btn') +
     button('zip',icon('download',16)+L('Download ZIP','下载 ZIP'),'btn black') + '</div>' +
-    '<p class="footnote">' + L('ZIP includes proposed files, the patch and a review record. Keep it private. In a project copy, check before applying.',
-      'ZIP 包含建议文件、补丁及审阅记录，请妥善保管。应用前先在项目副本中运行检查。') + '</p>' +
+    '<p class="footnote">' + L('ZIP includes proposed files, the patch and a review record listing all paths in this turn. Keep it private. In a project copy, check before applying.',
+      'ZIP 包含建议文件、补丁和列出本轮全部路径的审阅记录，请妥善保管。应用前先在项目副本中运行检查。') + '</p>' +
     codeBox('git apply --check undo.patch') +
     '<details><summary>' + L('Has anything changed since preview?', '预览后文件又变了吗？') + '</summary><p>' +
     L('Extract your own ZIP outside the project. From your project root, point this command at the extracted review.json. It checks the original bytes, proposed files and exact patch.',
       '将自己的 ZIP 解压到项目外。在项目根目录里把命令中的路径改为解压后的 review.json，核对项目原文、结果文件和补丁。') +
-    '</p>' + codeBox('npx -y github:PlacidusaxAlarak/keepmine --verify ../keepmine/review.json') + '</details>' +
+    '</p>' + codeBox(COMMAND + ' --verify ../keepmine/review.json') + '</details>' +
     '<details><summary>'+L('After checking','检查通过后')+'</summary><p>'+
     L('If the patch looks right and the file contents have not changed, apply it in the copy and run your tests.',
       '确认补丁和文件版本无误后，在副本中应用并运行测试。')+'</p>' +
@@ -396,6 +416,7 @@ function dispatch(buttonEl) {
     case 'fillExample': return fillExample()
     case 'compareVersions': return runVersions()
     case 'readPaste': return readSession(el('paste').value)
+    case 'workspace': return openWorkspaceSample()
     case 'sample': return getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
     case 'inspect': return getReview(sample,new Map([[DEMO_NAME,demo.conflict?DEMO.conflict:DEMO.current]]),
       sample.turns[demo.index].number,undefined,demo.skip)
@@ -408,7 +429,7 @@ function dispatch(buttonEl) {
     case 'lang':
       zh = !zh; renderShell()
       if (meter) return renderUsage()
-      return review ? renderReview() : renderDemo()
+      return review ? renderReview(false) : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
         L('Going back to the demo clears this session and your selections from the page.',
@@ -434,6 +455,13 @@ function dispatch(buttonEl) {
     case 'block':
       if (r.skip.has(data.id)) r.skip.delete(data.id)
       else r.skip.add(data.id)
+      break
+    case 'onlyThis':
+      r.skip.clear(); r.remove.clear()
+      for(const file of r.plan.files) if (file!==f) for (const a of file.actions) r.skip.add(a.id)
+      break
+    case 'allFiles':
+      r.skip.clear();r.remove.clear()
       break
     case 'bulk':
       for (const a of f.actions.filter(a => !a.reason)) {
@@ -466,6 +494,7 @@ function dispatch(buttonEl) {
       const text = key === 'original' ? edit.before : edit.after
       return download(zipEntries([['files/'+f.path,text]]), 'keepmine-' + key + '.zip')
     }
+    case 'nextFile':
     case 'file': r.file = +data.n; r.limit=80; break
     case 'more': r.limit=(r.limit||80)+80; break
     case 'tab': r.tab = data.tab; break
@@ -473,9 +502,10 @@ function dispatch(buttonEl) {
   }
   const scroll = document.querySelector('.file-rows')?.scrollTop
   const blocks = document.querySelector('.block-list')?.scrollTop
-  renderReview()
+  renderReview(!['file','nextFile','tab','more'].includes(key))
   document.querySelector('.file-rows').scrollTop = scroll || 0
-  if (!['file','tab'].includes(key)) document.querySelector('.block-list').scrollTop = blocks || 0
+  if (key==='nextFile') document.querySelector('.chosen-file')?.scrollIntoView({block:'nearest'})
+  if (!['file','nextFile','tab'].includes(key)) document.querySelector('.block-list').scrollTop = blocks || 0
 }
 document.addEventListener('click', event => {
   const hit = event.target.closest('button[data-act]')
@@ -539,6 +569,7 @@ if (bootText !== 'null') {
   else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
+else if (location.hash === '#workspace') openWorkspaceSample()
 else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()

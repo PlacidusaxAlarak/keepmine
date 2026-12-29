@@ -5,10 +5,12 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
 import { planTurn } from '../src/engine.mjs'
-import { displayText } from '../src/common.mjs'
+import { displayText, slash } from '../src/common.mjs'
+import { parseSession } from '../src/parse.mjs'
+import { prepareGitEvidence } from '../src/git-evidence.mjs'
 import { discover, discoverRecent, embed, loadWorkspace, readSessionFile, sameProject, serveOnce, verifyReview } from '../src/local.mjs'
 import { receipt } from '../src/archive.mjs'
-import { discoverUsage, embedData, readUsageFile } from '../src/local.mjs'
+import { discoverUsage, embedData, readUsageFile, onlyPath } from '../src/local.mjs'
 import { parseUsage, usageManifest, exampleUsageLog, peakObservation } from '../src/usage.mjs'
 
 const packagePath = file => fileURLToPath(new URL('../'+file,import.meta.url))
@@ -20,12 +22,14 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  keepmine --recent                  Find turns in up to 12 project sessions',
   '                                     (Codex, Claude Code and Gemini CLI)',
   '  keepmine --session PATH            Open one log, export or Git diff',
+  '  git show --format= --no-color --full-index HEAD | keepmine --session -',
   '  keepmine --usage --latest          Inspect recorded counts without reading your code',
   '  keepmine --usage --session A.jsonl --compare B.jsonl',
   '',
   '  keepmine --verify review.json      Check an extracted ZIP against this project',
   '',
   '  --root DIR      Project root (default: current directory)',
+  '  --only PATH     Match one exact project-relative path before opening files',
   '  --turn N        Turn number (default: latest with edits, demo: 1)',
   '  --list          List available turns without reading project files',
   '  --patch         Print a reverse patch on stdout; review before applying',
@@ -51,6 +55,19 @@ function browser(url) {
   p.on('error',() => console.error('Open the link above in your browser.'))
   p.unref()
 }
+async function readPatchInput() {
+  if (process.stdin.isTTY) throw new Error('Pipe a Git text diff into --session -')
+  const pieces=[]
+  let size=0
+  for await (const piece of process.stdin) {
+    size+=piece.byteLength
+    if (size>4*1024*1024) throw new Error('Pipe a Git text diff up to 4 MiB.')
+    pieces.push(piece)
+  }
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(pieces,size))
+  if (!/^(?:diff --git |--- )/.test(text)) throw new Error('Expected a plain Git text diff on stdin. Use git show --format= --no-color HEAD.')
+  return parseSession(text)
+}
 async function openReview(html,args) {
   const {url}=await serveOnce(html)
   console.log('KeepMine · local review (one use, expires in 3 minutes)\n' + url)
@@ -71,10 +88,11 @@ function printUsage(profile,i) {
   if (Object.keys(profile.notes).length) console.log('Coverage notes '+JSON.stringify(profile.notes))
 }
 async function inspectUsage(args) {
-  if (args.turn!==undefined || args.patch || args.list || args.remap || args.recent ||
+  if (args.turn!==undefined || args.only!==undefined || args.patch || args.list || args.remap || args.recent ||
       args.json && args.text || [args.demo,args.latest,args.session].filter(Boolean).length>1)
     throw new Error('Choose --usage with --latest, --session PATH or --demo. Use either --text or --json.')
   const example=!args.latest && !args.session
+  if (args.session==='-') throw new Error('Use a JSONL file path for usage mode.')
   if (args.compare && example || args.root && !args.latest)
     throw new Error('Use --compare with --latest or --session. Only --latest needs a project root.')
   const profiles=[]
@@ -102,7 +120,7 @@ async function main() {
   const { values: args } = parseArgs({ options: {
     help: { ...bool, short:'h' }, version:bool, demo:bool, latest:bool, recent:bool, session:{type:'string'},
     verify:{type:'string'}, root:{type:'string'}, turn:{type:'string'}, list:bool, patch:bool, json:bool, 'no-open':bool, remap:bool,
-    usage:bool, compare:{type:'string'}, text:bool
+    usage:bool, compare:{type:'string'}, text:bool, only:{type:'string'}
   }})
   if (args.version) return console.log(version)
   if (args.help || !Object.keys(args).length) return console.log(help)
@@ -118,26 +136,30 @@ async function main() {
     throw new Error('Choose one of --session PATH, --latest, --recent, --demo and at most one output format. See --help.')
   if (args.recent && (args.patch || args.json || args.turn !== undefined))
     throw new Error('Turn numbers repeat across logs. Use --recent for a picker, or --session PATH for one log.')
-  if (args.remap && !args.session) throw new Error('--remap requires --session PATH.')
+  if (args.remap && (!args.session || args.session==='-')) throw new Error('--remap requires --session PATH.')
   if (args.demo && args.root) throw new Error('The demo uses its own project folder.')
   const root = realpathSync(args.demo ? packagePath('examples/coast') : resolve(args.root || '.'))
+  const only=args.only===undefined?undefined:slash(args.only).replace(/^\.\//,'')
   let session, recent
   if (args.recent) {
-    recent = discoverRecent(root)
+    recent = discoverRecent(root,only)
     session = recent.sessions[0]
     if (recent.skipped) console.error('Skipped ' + recent.skipped + ' unsupported or unreadable sessions.')
     if (recent.limited) console.error('Search capped. Older or large sessions may be missing.')
   } else if (args.latest) {
-    const match = discover(root)
+    const match = discover(root,only)
     session = match.session
     if (match.skipped) console.error('Skipped ' + match.skipped + ' unsupported or unreadable sessions.')
+  } else if (args.session==='-') {
+    session=onlyPath(await readPatchInput(),only)
   } else {
     const file = args.demo ? packagePath('examples/rollout-demo.jsonl') : resolve(args.session)
-    session = readSessionFile(file, { root })
+    session = onlyPath(readSessionFile(file, { root }),only)
     if (session.root && !args.demo && !args.remap && !sameProject(session.root, root)) {
       throw new Error('Recorded project does not match this folder. Use --root DIR or --remap for a trusted, moved copy.')
     }
   }
+  if (!session.turns.length && only!==undefined) throw new Error('No recorded edit for that exact path. Use --list to check available paths.')
   if (!session.turns.length) throw new Error('No supported, completed edits. Try a different log. ' + JSON.stringify(session.warnings))
   if (args.list) {
     for (const [i,s] of (recent?.sessions || [session]).entries()) {
@@ -153,6 +175,7 @@ async function main() {
   const workspace = recent ? { turns:recent.sessions.flatMap(s=>s.turns), warnings:{} } :
     plain ? { ...session, turns: [turn] } : session
   const files = loadWorkspace(root, workspace)
+  await prepareGitEvidence(session,files)
   if (recent) recent.unreadable = workspace.unreadable
   if (plain) {
     const plan = planTurn(turn, files, { unreadable:new Set(workspace.unreadable) })
@@ -168,10 +191,14 @@ async function main() {
     return
   }
   const template = readFileSync(packagePath('docs/index.html'),'utf8')
-  return openReview(args.demo && !args.turn ? template : embed(template,session,files,turn.number,recent),args)
+  return openReview(args.demo && !args.turn && !only ? template : embed(template,session,files,turn.number,recent),args)
 }
 main().catch(error => {
   const messages={ noUsage:'No supported usage counters or text tool results. Choose a Codex or Claude Code JSONL log.',
+    unsafe:'Unsafe, private or out-of-project file path.',
+    badPatch:'Invalid or incomplete Git text diff. Check all file and hunk headers.',
+    unsupportedPatch:'Unsupported diff type. Choose a single-path text change without renames, modes or binary edits.',
+    collision:'Conflicting file paths. Check capitalization and Unicode forms.',
     mixedLog:'Mixed clients or locations. Open one log at a time.', usageLimit:'Too many usage records for one review.' }
   const detail=Object.hasOwn(messages,error.message)?messages[error.message]:String(error.message)
   console.error('KeepMine: ' + displayText(detail).replace(/[\r\n\t]/g,' '))

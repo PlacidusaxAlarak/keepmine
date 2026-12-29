@@ -192,9 +192,20 @@ function candidatePaths(root, base, claude, includeGemini) {
   }
   return candidates.sort((a,b) => b.stamp-a.stamp).slice(0,500)
 }
+// Narrow the evidence before resolving any workspace files. Never match
+// basenames, shell patterns or a similarly named neighbour.
+export function onlyPath(session,only) {
+  if (only===undefined) return session
+  if (!safePath(only)) throw new Error('unsafe')
+  const turns=session.turns.map(t=>({...t,edits:t.edits.filter(e=>e.path===only)}))
+    .filter(t=>t.edits.length)
+  return {...session,turns,onePath:true}
+}
+
 // --latest preserves the original two-provider search and returns early.
 // --recent explicitly includes Gemini CLI and can open a bounded set of logs.
-function findSessions(root, recent, usage=false) {
+function findSessions(root, recent, usage=false, only) {
+  if (only!==undefined && !safePath(only)) throw new Error('unsafe')
   if (sameProject(root,homedir()) || parse(root).root === root)
     throw new Error('Search from a specific project folder, not your home or drive root.')
   const codex = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions')
@@ -223,7 +234,7 @@ function findSessions(root, recent, usage=false) {
           return {profile, skipped}
         continue
       }
-      const s = readSessionFile(item.path)
+      const s = onlyPath(readSessionFile(item.path),only)
       if (s.source !== item.provider || !sameProject(s.root,root) || !s.turns.length) continue
       if (!recent) return { sessions:[s], skipped, limited }
       const names = s.turns.flatMap(t => t.edits.map(e => e.path))
@@ -245,13 +256,13 @@ function findSessions(root, recent, usage=false) {
   return { sessions, skipped, limited }
 }
 
-export function discover(root) {
-  const result = findSessions(root,false)
+export function discover(root,only) {
+  const result = findSessions(root,false,false,only)
   return { session:result.sessions[0], skipped:result.skipped }
 }
 
-export function discoverRecent(root) {
-  return findSessions(root,true)
+export function discoverRecent(root,only) {
+  return findSessions(root,true,false,only)
 }
 
 export function discoverUsage(root) {

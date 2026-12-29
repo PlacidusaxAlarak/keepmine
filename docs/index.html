@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pygLFeK9ORgEN6DOJaD1FvNeblfOli9WepTQTbS/GCY='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KjR33Zn4yoHG2edR+wqchM0QZXKNfJSeZEvkSGr94sc='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Undo one AI coding turn and keep your later edits. Preview a reverse patch from a local Codex, Claude Code, Gemini CLI or OpenCode session. No installation beforehand.">
 <meta name="theme-color" content="#f8f8f5">
@@ -424,6 +424,27 @@ textarea{resize:vertical}
 
 .block-head{gap:7px;flex-wrap:wrap}
 .copy-earlier{color:#525b54;font-size:12px;min-height:24px;margin-right:auto;margin-left:4px}
+
+/* Multi-file review */
+.file-controls{display:flex;gap:6px;flex-wrap:wrap;padding:10px 10px 2px}
+.file-controls>div,.file-controls select{background:white;border:1px solid #d7dbd2;border-radius:7px;min-width:0;min-height:35px;font-size:12.5px;width:100%}
+.file-controls>div{display:flex;align-items:center;gap:7px;padding:0 9px;color:#596659;flex:1 0 118px}
+.file-controls select{padding:6px 8px;flex:1 0 118px}
+.file-controls input{background:none;border:0;flex:1;min-width:0;width:100%;font-size:12.5px;outline:none}
+.file-controls input::placeholder{color:#626a63}
+.file-controls>div:focus-within{outline:2px solid #2675ba}
+.file-extra{border-top:1px solid #e5e7e1;padding:7px 15px;gap:5px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.file-extra button{font-size:12.5px}
+.file-extra button:disabled{color:#767e72}
+.filtered,.file-none{font-size:12px;padding:8px 14px 3px;color:#6b4e21;overflow-wrap:anywhere}
+.file-none{padding-bottom:12px}
+.bulk{flex-wrap:wrap;gap:0 17px}
+@media(max-width:760px){
+  .file-controls input{font-size:16px}
+  .file-controls input::placeholder{font-size:13px}
+  .file-extra{padding:4px 12px}.file-extra button{font-size:12px;min-height:30px}
+  .bulk .text-btn{font-size:12px}
+}
 /* Numeric usage view. One common input scale across both runs. */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .under-actions,.meter-toolbar,.meter-identity,.usage-chart-head,.meter-key,.meter-key span,.meter-pages,.meter-side-head,.meter-side dl div,.meter-caveat{display:flex;align-items:center;gap:12px}
@@ -646,7 +667,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */</style>
 <script id="local-data" type="application/json">null</script>
 <script>(() => { 'use strict';
 const MARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\" fill=\"none\">\n  <rect width=\"36\" height=\"36\" rx=\"10\" fill=\"#ef5422\"/>\n  <path d=\"M14.7 7.5 7 15l7.7 7.5M8 15h12a8 8 0 0 1 8 8v3\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\"/>\n  <path d=\"M9 27h9\" stroke=\"#ffccab\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\n</svg>";
-const VERSION = "1.3.0";
+const VERSION = "1.4.0";
 const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
 
 // src/common
@@ -990,15 +1011,53 @@ function parseHunks(text) {
     if (i !== group.i + group.oldCount || j !== group.j + group.newCount) throw new Error('badPatch')
   }
   if (!blocks.length || blocks.length > 1000) throw new Error('badPatch')
+  const oldEndings=new Set(), newEndings=new Set()
+  for (const g of groups) for (const r of g.rows) {
+    if (!r.line.endsWith('\n')) continue
+    if (r.tag!=='+') oldEndings.add(r.crlf)
+    if (r.tag!=='-') newEndings.add(r.crlf)
+  }
+  if (oldEndings.size>1 || newEndings.size>1) throw new Error('lineEnding')
+  if (oldEndings.has(true)) blocks[0].priorCRLF=true
   return { blocks, groups }
 }
 
+// With core.quotePath enabled, Git represents non-ASCII UTF-8 bytes with
+// three-digit octal escapes. Only accept high bytes here. Escaped control
+// characters, separators and platform-specific path syntax remain blocked.
+function readGitName(raw) {
+  if (raw.length>16384) throw new Error('unsafe')
+  if (!raw.startsWith('"')) return raw
+  if (!raw.endsWith('"') || raw.length<3) throw new Error('badPatch')
+  const name=raw.slice(1,-1)
+  if (/["\x00-\x1f]|\\(?![23][0-7]{2})/.test(name)) throw new Error('unsafe')
+  return name.replace(/(?:\\[23][0-7]{2})+/g,sequence=>{
+    const bytes=new Uint8Array(sequence.length/4)
+    for(let i=0;i<bytes.length;i++) bytes[i]=Number.parseInt(sequence.slice(i*4+1,i*4+4),8)
+    try { return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes) }
+    catch { throw new Error('unsafe') }
+  })
+}
 function gitPath(line, prefix) {
-  const path = line.slice(4).replace(/\r$/, '').split('\t')[0]
+  const path = readGitName(line.slice(4).replace(/\r$/, '').split('\t')[0])
   if (path === '/dev/null') return null
   const clean = path.startsWith(prefix) ? path.slice(2) : path
   if (!safePath(clean)) throw new Error('unsafe')
   return clean
+}
+
+function gitHeader(line) {
+  if (!line.startsWith('diff --git ')) return null
+  const pair=line.slice(11).replace(/\r$/,'')
+  // For a same-path diff the two labels are equal length, even when
+  // filenames contain spaces or literal " b/" components.
+  const mid=(pair.length-1)/2
+  if (!Number.isInteger(mid) || pair[mid]!==' ') throw new Error('unsupportedPatch')
+  const from=readGitName(pair.slice(0,mid)), to=readGitName(pair.slice(mid+1))
+  if (!from.startsWith('a/') || !to.startsWith('b/') || from.slice(2)!==to.slice(2))
+    throw new Error('unsupportedPatch')
+  if (!safePath(from.slice(2))) throw new Error('unsafe')
+  return from.slice(2)
 }
 
 function completeFile(groups, sign) {
@@ -1019,19 +1078,117 @@ function parseGitPatch(text) {
   for (const part of parts) {
     if (!part.trim()) continue
     const lines = part.split('\n')
+    const expected=gitHeader(lines[0])
     const header = lines.findIndex((s, i) => s.startsWith('--- ') && lines[i + 1]?.startsWith('+++ '))
+    // Git emits only a mode and an index header for an empty regular file.
+    // A truncated patch can contain a mode line without data. Require
+    // Git's empty-blob index entry for the selected object format.
+    if (expected && header<0) {
+      const meta=lines.slice(1).map(s=>s.replace(/\r$/,'')).filter(Boolean)
+      const create=meta[0]==='new file mode 100644'
+      if (meta.length!==2 || !create && meta[0]!=='deleted file mode 100644')
+        throw new Error('badPatch')
+      const index=/^index ([0-9a-f]{7,64})\.\.([0-9a-f]{7,64})$/.exec(meta[1])
+      const empty=['e69de29bb2d1d6434b8b29ae775ad8c2e48c5391',
+        '473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813']
+      if (!index || !/^0+$/.test(index[create?1:2]) || !empty.some(blob=>blob.startsWith(index[create?2:1])))
+        throw new Error('badPatch')
+      edits.push(create ? {path:expected,before:null,after:''} : {path:expected,before:'',after:null})
+      continue
+    }
     if (header < 0 || lines.slice(0, header).some(s => !/^(diff --git |index |new file mode |deleted file mode |$)/.test(s)))
       throw new Error('badPatch')
     const oldPath = gitPath(lines[header], 'a/'), newPath = gitPath(lines[header + 1], 'b/')
     if (oldPath && newPath && oldPath !== newPath || !oldPath && !newPath) throw new Error('unsafe')
     const path = oldPath || newPath
+    if (expected && expected!==path) throw new Error('badPatch')
+    if (lines.slice(0,header).some(s=>s.startsWith('new file mode ') && oldPath ||
+        s.startsWith('deleted file mode ') && newPath)) throw new Error('badPatch')
     const { groups, blocks } = parseHunks(lines.slice(header + 2).join('\n'))
     if (!oldPath) edits.push({ path, before: null, after: completeFile(groups, '+') })
     else if (!newPath) edits.push({ path, before: completeFile(groups, '-'), after: null })
-    else edits.push({ path, blocks })
+    else {
+      const indexes=lines.slice(0,header).filter(s=>s.startsWith('index '))
+      if (indexes.length>1) throw new Error('badPatch')
+      const ids=/^index ([0-9a-f]{40}|[0-9a-f]{64})\.\.([0-9a-f]{40}|[0-9a-f]{64})(?: 100(?:644|755))?\r?$/.exec(indexes[0] || '')
+      if (ids && ids[1].length===ids[2].length)
+        edits.push({path,blocks,gitObjects:[ids[1],ids[2]]})
+      else edits.push({path,blocks})
+    }
   }
   if (!edits.length || new Set(edits.map(e => e.path)).size !== edits.length) throw new Error('badPatch')
   return edits
+}
+
+// src/git-evidence
+
+
+// Interoperate with Git's canonical blob representation. Full object names
+// can verify bytes against the supplied diff, never its origin or authorship.
+async function gitBlob(text,algorithm) {
+  const encoder=new TextEncoder()
+  const bytes=encoder.encode(text)
+  const header=encoder.encode('blob '+bytes.length+'\0')
+  const input=new Uint8Array(header.length+bytes.length)
+  input.set(header)
+  input.set(bytes,header.length)
+  const hash=await globalThis.crypto.subtle.digest(algorithm,input)
+  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('')
+}
+
+// Only try recorded positions after the complete current file matched the
+// post-image object. Check hunk text, context and both coordinate systems.
+function earlierBlob(edit,current) {
+  const raw=kmLines(current)
+  const parts=[]
+  let end=0, delta=0
+  const priorCRLF=edit.blocks[0].priorCRLF
+  for (const h of edit.blocks) {
+    const next=h.j+h.now.length
+    if (h.j<end || next>raw.length || h.i!==h.j+delta) return
+    const start=h.j-h.left.length
+    if (start<0 || next+h.right.length>raw.length) return
+    if (![...h.left,...h.now,...h.right].every((line,i)=>asLF(raw[start+i])===line)) return
+    const previous=h.old.join('')
+    parts.push(raw.slice(end,h.j).join(''),priorCRLF?previous.replaceAll('\n','\r\n'):previous)
+    end=next
+    delta+=h.old.length-h.now.length
+  }
+  parts.push(raw.slice(end).join(''))
+  const text=parts.join('')
+  if (checkedText(text)) return text
+}
+
+// No Git command, disk access or network lookup. Other providers and partial
+// IDs use the baseline conservative context matcher. A reload starts afresh.
+async function prepareGitEvidence(session,files) {
+  if (session.source!=='Git patch') return
+  for (const turn of session.turns) for (const edit of turn.edits) {
+    if (!edit.gitObjects || !edit.blocks) continue
+    delete edit.before
+    delete edit.after
+    delete edit.indexStatus
+    const current=files.get(edit.path)
+    if (typeof current!=='string') continue
+    const [beforeId,afterId]=edit.gitObjects
+    const algorithm=beforeId.length===40?'SHA-1':'SHA-256'
+    try {
+      const actual=await gitBlob(current,algorithm)
+      if (actual===beforeId) { edit.indexStatus='already';continue }
+      if (actual!==afterId) { edit.indexStatus='different';continue }
+      const before=earlierBlob(edit,current)
+      if (before===undefined || await gitBlob(before,algorithm)!==beforeId) {
+        edit.indexStatus='inconsistent'
+        continue
+      }
+      edit.before=before
+      edit.after=current
+      edit.indexStatus='matched'
+    } catch {
+      // Some embedded browsers do not provide Web Crypto in local documents.
+      edit.indexStatus='unavailable'
+    }
+  }
 }
 
 // src/parse
@@ -1429,12 +1586,15 @@ function anchored(lines, h, body) {
   return match < 0 ? match : match + h.left.length
 }
 
-// A later edit can hide one of two identical post-images. If both context
-// anchors recur, the other region might have changed length or moved.
-function repeatedContext(lines, h) {
-  if (!h.left.length && !h.right.length) return false
-  return (!h.left.length || uniqueMatch(lines, h.left) === -2) &&
-    (!h.right.length || uniqueMatch(lines, h.right) === -2)
+// A later edit can hide a twin by changing even one context anchor. With
+// a full base, allow an anchor known to repeat in that base if the opposite
+// side is still unique. A partial patch has no such guarantee.
+function repeatedContext(lines, h, recorded) {
+  const repeated=side=>side.length>0 && uniqueMatch(lines,side)===-2
+  const left=repeated(h.left),right=repeated(h.right)
+  if (left && right || !recorded) return left || right
+  if (left && (!h.right.length || uniqueMatch(recorded,h.left)!==-2)) return true
+  return right && (!h.left.length || uniqueMatch(recorded,h.right)!==-2)
 }
 
 // Translate a span on the post-agent version to today's file. Treat insertions
@@ -1457,7 +1617,7 @@ function locate(h, lines, later, recorded) {
   const restored = anchored(lines, h, h.old)
   if (pos === -2) return { reason: 'ambiguous' }
   if (restored >= 0 && pos < 0) return { reason: 'already' }
-  if (pos >= 0 && repeatedContext(lines, h)) return { reason: 'ambiguous' }
+  if (pos >= 0 && repeatedContext(lines, h, recorded)) return { reason: 'ambiguous' }
   // Text may have been restored in a different location. Re-inserting it
   // can silently duplicate a helper, import or entire paragraph.
   if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
@@ -1521,11 +1681,19 @@ function reverseStep(edit, live, skip, remove, budget) {
   const stop = reason => ({ text: live, actions: blocks.map((h, i) =>
     action(edit.id + ':' + i, edit.line, h, reason, false)) })
   if (!blocks?.length) return whole('lineEnding')
+  if (edit.indexStatus==='inconsistent') return stop('inconsistentGit')
+  if (edit.indexStatus==='already') return stop('already')
   if (blocks.length > 1000) return whole('complex')
   if (live === undefined || live === null) return stop(live === null ? 'missing' : 'unloaded')
   if (full && asLF(live) === asLF(edit.before)) return stop('already')
-  const style = fileStyle(live)
+  let style = fileStyle(live)
   if (!style || full && (!fileStyle(edit.before) || !fileStyle(edit.after))) return stop('lineEnding')
+  if (!live.includes('\n')) {
+    // A shortened file may no longer have a single terminator to inspect.
+    // Use earlier evidence instead of guessing LF for every platform.
+    if (full) style=fileStyle(edit.before)
+    else if (blocks[0].priorCRLF) style='\r\n'
+  }
   const lines = kmLines(asLF(live))
   // Bound scan work even with many tiny overlapping hunks in hostile logs.
   const same = full && asLF(live) === asLF(edit.after)
@@ -1560,6 +1728,7 @@ function reverseStep(edit, live, skip, remove, budget) {
     out += chunk
   }
   if (style === '\r\n') out = out.replaceAll('\n', '\r\n')
+  if (full && live===edit.after && actions.every(a=>a.selected)) out=edit.before
   if (!checkedText(out)) return stop('complex')
   return { text: out, actions }
 }
@@ -1666,8 +1835,10 @@ function zipEntries(entries) {
 function receipt(session, turn, plan) {
   return {
     format: 'keepmine/1', source: session.source, turn: turn.number, warnings: session.warnings,
+    ...(session.onePath ? {scope:'one-path'} : {}),
     files: plan.files.map(f => ({
       path: f.path,
+      ...(f.edits[0]?.indexStatus ? {gitObjects:f.edits[0].indexStatus} : {}),
       action: !f.patch ? 'unchanged' : f.current === null ? 'restore' : f.proposed === null ? 'remove' : 'edit',
       blocks: f.actions.map(a => ({ record: a.line, state: a.reason || (a.selected ? 'selected' : 'skipped') }))
     }))
@@ -2041,6 +2212,51 @@ function exampleUsageLog(smaller=false) {
   return lines.map(x=>JSON.stringify(x)).join('\n')+'\n'
 }
 
+// src/scenario
+// Shared by the browser example and the integration test. One session
+// starts in an explicit common parent. Nothing here enumerates disk paths.
+function workspaceScenario(root='/demo/design') {
+  const repos=['client','server','packages']
+  const changes={}, spacing={}
+  const staged=new Map(), files=new Map(), expected=new Map()
+  const prefix='// staged change\n', draft='// local draft\n'
+  const anchor='// palette\n', tail='// next setting\n'
+  const userExtra='// manual addition\n'
+  const original=['theme = "coast"','tone = "sea"','accent = "coral"','muted = "mist"']
+  const updated=['theme = "dusk"','tone = "night"','accent = "violet"','muted = "shadow"']
+  const body=rows=>rows.map(s=>'export const '+s+'\n')
+  const patch=(at,left,right,a,b)=>({type:'update',unified_diff:
+    '@@ -'+at+','+(a.length+2)+' +'+at+','+(b.length+2)+' @@\n '+left+
+    a.map(s=>'-'+s).join('')+b.map(s=>'+'+s).join('')+' '+right})
+  let held=''
+  for (let i=0;i<14;i++) {
+    const file=repos[i%3]+'/src/'+(i<3?'index':'theme-'+i)+'.ts'
+    const path=root+'/'+file
+    const n=i===13?1:1+(i%4)
+    const old=body(original.slice(0,n)), now=body(updated.slice(0,n))
+    const before=anchor+old.join('')+tail
+    const manual=i===13 ? body(['theme = "handpicked"']) : now
+    if (i===13) held=file
+    const after=anchor+manual.join('')+tail
+    const previous='export const spacing = 2\n',later='export const spacing = 4\n',end='// end\n'
+    staged.set(file,prefix+before+previous+end)
+    files.set(file,prefix+draft+after+later+end+userExtra)
+    expected.set(file,prefix+draft+(i===13?after:before)+later+end+userExtra)
+    changes[path]=patch(3,anchor,tail,old,now)
+    spacing[path]=patch(4+n,tail,end,[previous],[later])
+  }
+  const rows=[{type:'session_meta',payload:{cwd:root}}]
+  function append(turn_id,timestamp,text,edits) {
+    for(const item of [{type:'UserMessage',content:[{type:'text',text}]},
+      {type:'FileChange',id:'patch-'+turn_id,status:'completed',changes:edits}]) {
+      rows.push({type:'event_msg',timestamp,payload:{type:'item_completed',turn_id,item}})
+    }
+  }
+  append('theme','2026-12-10T14:32:00Z','Try a darker palette in three projects',changes)
+  append('space','2026-12-10T14:37:00Z','Increase spacing in the same files',spacing)
+  return {repos,held,staged,files,expected,log:rows.map(r=>JSON.stringify(r)).join('\n')+'\n'}
+}
+
 // web/coast
 // The demo is drawn from the two scene.json strings produced by planTurn.
 // This painter only ever sees the built-in example, never a user's program.
@@ -2360,7 +2576,7 @@ function icon(name, size = 17) {
 // web/copy
 const REPO = 'https://github.com/PlacidusaxAlarak/keepmine'
 const DEMO_NAME = 'scene.json'
-const COMMAND = 'npx -y github:PlacidusaxAlarak/keepmine'
+const COMMAND = 'npx -y ' + REPO + '/releases/download/v' + VERSION + '/keepmine-' + VERSION + '.tgz'
 let zh = new URLSearchParams(location.search).get('lang') === 'zh' ||
   (!location.search.includes('lang=') && navigator.language.startsWith('zh'))
 function L(en, chinese) { return zh ? chinese : en }
@@ -2383,6 +2599,7 @@ function why(reason) {
     noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
+    inconsistentGit: ['Current bytes match the recorded Git result, but the inverse does not match its original. Check the patch.', '当前文件与补丁的目标版本一致，但还原结果与原版本不符，请检查补丁。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],
@@ -2720,6 +2937,7 @@ function showMatches() {
 
 function updateReadable(r,unreadable) {
   r.unreadable = unreadable
+  for (const draft of r.drafts.values()) draft.seen.clear()
   for (const s of r.catalog) {
     const paths=new Set(s.turns.flatMap(t=>t.edits.map(e=>e.path)))
     const count=[...unreadable].filter(name=>paths.has(name)).length
@@ -2734,12 +2952,13 @@ function chooseTurn(group,index,file=0) {
   if (!next) return
   if (modal.open) modal.close()
   if (next !== previous) {
-    r.drafts.set(previous,r.skip)
-    r.session=s; r.index=index; r.skip=r.drafts.get(next) || new Set()
-    r.seen.clear()
+    r.drafts.set(previous,{skip:r.skip,seen:r.seen})
+    const draft=r.drafts.get(next)
+    r.session=s; r.index=index; r.skip=draft?.skip || new Set()
+    r.seen=draft?.seen || new Set()
     r.remove.clear()
   }
-  r.file=file; r.tab='blocks'; r.limit=80
+  r.filter=''; r.file=file; r.tab='blocks'; r.limit=80
   renderReview()
   el('turns').focus({preventScroll:true})
   document.querySelector('.row-file.chosen-file')?.scrollIntoView({block:'nearest'})
@@ -2770,6 +2989,70 @@ document.addEventListener('keydown',event=>{
     const previous=hit.previousElementSibling || query
     previous.focus()
   }
+})
+
+// web/files
+// Filtering changes navigation only. Selection always uses the original
+// per-file action IDs, independent of the sort order and visible rows.
+function fileEntries(r) {
+  const query=searchKey(r.filter || '').trim()
+  const visible=[]
+  let hiddenChanges=0
+  for(const [index,file] of r.plan.files.entries()) {
+    const held=file.actions.some(a=>a.reason && a.reason!=='already')
+    if (!query || searchKey(file.path).includes(query)) visible.push({file,index,held})
+    else if (file.patch) hiddenChanges++
+  }
+  if (r.sort==='path') visible.sort((a,b)=>a.file.path.localeCompare(b.file.path))
+  if (r.sort==='held') visible.sort((a,b)=>Number(b.held)-Number(a.held))
+  if (r.sort==='size') visible.sort((a,b)=>b.file.added+b.file.removed-a.file.added-a.file.removed)
+  return {visible,hiddenChanges}
+}
+function fileButtons(r) {
+  const {visible,hiddenChanges}=fileEntries(r)
+  const next=visible.find(entry=>!r.seen.has(entry.file.path))
+  const rows=visible.map(({file,index,held})=>{
+    const stats=!file.patch?'':'<span class="line-counts" title="'+L('Lines in the proposed patch','建议补丁行数')+
+      '"><span>+'+file.added+'</span><span>−'+file.removed+'</span></span>'
+    const state=held?L('Has held changes','有保留项'):file.patch?L('In patch','补丁中'):L('Unchanged','无变动')
+    const seen=r.seen.has(file.path)
+    return button('file','<span class="state-dot '+(held?'waiting':file.patch?'ready':'')+'"></span>'+
+      '<bdi>'+esc(file.path)+'</bdi>'+(seen?icon('eye',13):'')+stats+
+      '<span class="sr-only"> · '+state+(seen?L(' · viewed',' · 已查看'):'')+'</span>',
+      'row-file '+(index===r.file?'chosen-file':''),'data-n="'+index+'" aria-pressed="'+(index===r.file)+'"')
+  }).join('')
+  const note=!r.filter?'':'<p class="filtered" role="status">'+visible.length+' / '+r.plan.files.length+
+    (hiddenChanges?' · '+quantity(hiddenChanges,'selected file hidden','selected files hidden','个选中文件被隐藏'):'')+'</p>'
+  return note+'<div class="file-rows">'+(rows||'<p class="file-none">'+L('No matching files','没有匹配的文件')+'</p>')+'</div>'+
+    (r.plan.files.length>1?'<div class="file-extra">'+
+      button('nextFile',L('Next unviewed','下一份未查看')+icon('arrow',13),'text-btn',
+        next?'data-n="'+next.index+'"':'disabled')+
+      (r.skip.size?button('allFiles',L('Select available','全选可撤回项'),'text-btn'):'')+'</div>':'')
+}
+function fileList(r) {
+  const n=r.plan.files.length
+  const label=L('Filter paths','筛选路径')
+  const choices=[['record',L('Log order','记录顺序')],['size',L('Largest patch','改动行数')],
+    ['held',L('Held first','保留项优先')],['path',L('Path A–Z','路径排序')]]
+  const controls=n>3?'<div class="file-controls"><div>'+icon('search',14)+
+    '<input id="file-filter" type="search" maxlength="160" autocomplete="off" spellcheck="false" value="'+esc(r.filter)+
+    '" placeholder="'+label+'" aria-label="'+label+'"></div>'+
+    '<select id="file-sort" aria-label="'+L('Sort files','文件排序')+'">'+choices.map(([id,title])=>
+      '<option value="'+id+'" '+(r.sort===id?'selected':'')+'>'+title+'</option>').join('')+'</select></div>':''
+  return '<aside class="file-list"><div class="file-list-head">'+L('Files','文件')+'<span>'+
+    r.seen.size+'/'+n+L(' viewed',' 已查看')+'</span></div>'+controls+
+    '<div id="file-buttons">'+fileButtons(r)+'</div></aside>'
+}
+
+document.addEventListener('input',event=>{
+  if(event.target.id!=='file-filter' || !review) return
+  review.filter=event.target.value
+  el('file-buttons').innerHTML=fileButtons(review)
+})
+document.addEventListener('change',event=>{
+  if(event.target.id!=='file-sort' || !review) return
+  review.sort=event.target.value
+  el('file-buttons').innerHTML=fileButtons(review)
 })
 
 // web/usage
@@ -3147,7 +3430,7 @@ function importDialog(paste = false) {
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
     '<b>Gemini CLI</b><code>~/.gemini/tmp/&lt;project&gt;/chats/session-*</code>' +
     '<b>OpenCode</b><code>opencode session export &lt;id&gt; &gt; session.json</code>' +
-    '<b>Git</b><code>git show --format= --no-color HEAD &gt; turn.patch</code>' +
+    '<b>Git</b><code>git show --format= --no-color --full-index HEAD &gt; turn.patch</code>' +
     '<p>' + L('Windows: replace ~ with %USERPROFILE%. On macOS press ⌘⇧G in the file dialog.',
       'Windows 下用 %USERPROFILE% 替换 ~。macOS 文件对话框按 ⌘⇧G 输入路径。') + '</p></div></details>' +
     '<details><summary>' + L('Original project path (optional)','原始项目路径（可选）') + '</summary><label for="root">' +
@@ -3168,6 +3451,7 @@ function howDialog() {
     L('Review the resulting patch or download a ZIP of proposed files. The app never writes to your project. Check and test the patch in a copy.',
       '核对结果补丁，或下载包含建议文件的 ZIP。应用不会写入原项目。请在副本中验证补丁。') +
     '</p></li></ol><div class="dialog-buttons">' + button('sample',L('Inspect demo files','检查演示文件'),'btn') +
+    button('workspace',L('14-file example','14 文件示例'),'btn') +
     button('open',icon('open')+L('Open session','打开会话'),'btn black') + '</div>')
 }
 function privacyDialog() {
@@ -3184,8 +3468,8 @@ function privacyDialog() {
 }
 function cliDialog() {
   dialog(L('Run in your project','在项目目录中运行'), '<p>' +
-    L('With Node.js 20+ and Git, open a terminal in your project root. The first run downloads the tool from GitHub.',
-    '需要 Node.js 20+ 和 Git。在项目根目录打开终端，首次运行会从 GitHub 下载工具。') + '</p>' +
+    L('Open a terminal in your project root with Node.js 20+ and npm. The first run downloads this version from GitHub Releases.',
+    '需要 Node.js 20+ 和 npm。在项目根目录打开终端，首次运行会从 GitHub 发布页下载这个版本。') + '</p>' +
     codeBox(COMMAND + ' --recent') + '<p>' +
     L('Search paths and request excerpts across up to 12 matching Codex, Claude Code and Gemini CLI sessions. Referenced files load locally on 127.0.0.1.',
       '按文件名和需求片段，搜索同一项目最多 12 份 Codex、Claude Code 或 Gemini CLI 会话。只在本机读取相关文件，通过 127.0.0.1 打开。') +
@@ -3195,10 +3479,22 @@ function cliDialog() {
       '打开当前目录最近一份支持的 Codex 或 Claude Code 会话。') +
     '</p><b>' + L('Or specify one session','也可以指定一个会话') + '</b>' +
     codeBox(COMMAND + ' --session ./session.jsonl') +
+    '<details><summary>'+L('Read a Git commit or inspect usage','读取 Git 提交或查看用量')+'</summary><p>'+
+    L('Pipe a text diff for a trusted commit directly from Git. Review all changes in the commit.',
+      '直接从 Git 传入可信提交的文本差异。请确认这次提交中的所有改动。')+'</p>'+
+    codeBox('git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | '+COMMAND+' --session -') +
+    '<p>'+L('Inspect recent local counters without opening any project files.',
+      '仅检查最近的本地计数，不打开项目文件。')+'</p>'+codeBox(COMMAND+' --usage --latest')+'</details>'+
     '<div class="privacy-note">' + icon('lock') + L('No agent hooks. No repository writes.', '不安装钩子，不写入仓库。') + '</div>')
 }
+function openWorkspaceSample() {
+  const fixture=workspaceScenario()
+  const s=parseSession(fixture.log)
+  s.example=true
+  getReview(s,fixture.files,1)
+}
 function getReview(session, files = new Map(), turnNumber, recent, skipped) {
-  if (session===sample) session = { ...sample, warnings:{...sample.warnings} }
+  if (session===sample) session = { ...sample, example:true, warnings:{...sample.warnings} }
   const index = turnNumber === undefined ? session.turns.length - 1 : session.turns.findIndex(t => t.number === turnNumber)
   if (index < 0) {
     dialog(L('No supported edits','未找到支持的改动'), '<p>' +
@@ -3211,7 +3507,7 @@ function getReview(session, files = new Map(), turnNumber, recent, skipped) {
   if (modal.open) modal.close()
   const catalog = [session,...(recent?.others || [])]
   review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(skipped), remove: new Set(),
-    seen: new Set(), recent, catalog, rows:indexTurns(catalog), drafts:new Map() }
+    seen: new Set(), filter:'', sort:'record', recent, catalog, rows:indexTurns(catalog), drafts:new Map() }
   updateReadable(review,new Set(recent?.unreadable || session.unreadable))
   renderShell()
   renderReview()
@@ -3296,6 +3592,8 @@ async function attach(files, single) {
     if (state !== review) return
     // Folder selection replaces the previous project, including on partial
     // failure. Never export a mixture of fresh files and stale copies.
+    await prepareGitEvidence(state.session,next)
+    if (state !== review) return
     updateReadable(state,unreadable)
     state.files = next; state.remove.clear(); state.seen.clear()
     renderReview()
@@ -3303,9 +3601,10 @@ async function attach(files, single) {
       (matched < incoming.size ? ' · ' + quantity(incoming.size-matched,'skipped','skipped','个已跳过') : ''))
   } catch (e) { problem(why(e.message)) } finally { busy = false }
 }
-function renderReview() {
+function renderReview(recompute=true) {
   const r = review, s = r.session, t = s.turns[r.index]
-  const p = r.plan = planTurn(t, r.files, r)
+  if (recompute || !r.plan) r.plan = planTurn(t,r.files,r)
+  const p=r.plan
   r.file = Math.min(r.file, p.files.length - 1)
   const f = p.files[r.file]
   r.seen.add(f.path)
@@ -3318,16 +3617,10 @@ function renderReview() {
     return '<option value="' + i + '" ' + (r.index===i?'selected':'') + '>' +
       esc(number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
   }).reverse().join('')
-  const list = p.files.map((file,i) => {
-    const blocked = file.actions.some(a => a.reason && a.reason!=='already')
-    const stats = !file.patch ? '' : '<span class="line-counts" title="' + L('Lines in the proposed patch','建议补丁行数') +
-      '"><span>+' + file.added + '</span><span>−' + file.removed + '</span></span>'
-    return button('file','<span class="state-dot '+(blocked?'waiting':file.patch?'ready':'')+'"></span>' +
-      '<bdi>' + esc(file.path) + '</bdi>' + (r.seen.has(file.path)?icon('eye',13):'') + stats,
-      'row-file ' + (i===r.file?'chosen-file':''), 'data-n="'+i+'" aria-pressed="'+(i===r.file)+'"')
-  }).join('')
   const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(s.source) +
     (r.catalog.length>1 ? ' · ' + L('Session ','会话 ') + (r.catalog.indexOf(s)+1) : '') +
+    (s.example?' · '+L('Synthetic example','模拟示例'):'') +
+    (s.onePath?' · '+L('Single path','限定单个路径'):'') +
     ' <span>·</span> ' + L('Read-only review','只读审阅') + '</div><h1>' +
      L('Undo a turn','按轮次撤回') + '</h1></div><div class="tool-row">' +
     button('open',icon('open')+L('Switch session','切换会话'),'btn') +
@@ -3339,6 +3632,12 @@ function renderReview() {
     '<input type="file" id="folder" hidden webkitdirectory multiple><input type="file" id="current" hidden></div>' +
     warnings(s)
   let body = ''
+  if (f.edits[0]?.indexStatus==='different') body+='<p class="caution">'+
+    L('This file has different bytes from both Git versions. Only unique context matches can be proposed.',
+      '当前文件与补丁的前后版本字节均不同，只会建议可根据上下文唯一定位的改动。')+'</p>'
+  if (f.edits[0]?.indexStatus==='unavailable') body+='<p class="caution">'+
+    L('This browser could not check Git object IDs. Using exact context matches.',
+      '此浏览器无法校验 Git 对象 ID，将按上下文精确匹配。')+'</p>'
   if (!isLoaded) body += '<div class="attach-note"><strong>' +
     L('Compare with the current file','请比对当前文件') + '</strong><p>' +
     (r.unreadable.has(f.path) ? why('readFailed') : L('Only recorded changes are visible. Load the current version to check for later edits.',
@@ -3348,9 +3647,11 @@ function renderReview() {
     '</div></div>'
   if (r.tab === 'blocks') {
     const changeable = f.actions.filter(a => !a.reason)
-    if (changeable.length > 1) {
+    if (changeable.length > 1 || p.files.length>1 && changeable.length) {
       const off = changeable.every(a => a.selected)
-      body += '<div class="bulk">' + button('bulk',off ? L('Deselect file','取消选中此文件') :
+      body += '<div class="bulk">' +
+        (p.files.length>1?button('onlyThis',L('Select only this file','只选此文件'),'text-btn'):'') +
+        button('bulk',off ? L('Deselect file','取消选中此文件') :
         L('Select available changes','选择可撤回的改动'),'text-btn','data-off="'+off+'"') + '</div>'
     }
     const maxVisible = r.limit || 80
@@ -3393,15 +3694,14 @@ function renderReview() {
     L('No patch for this file.','此文件没有补丁。') + '</p>'
   const tabs = [['blocks',L('Changes','可撤回项')],['live',L('Current','当前')],['result',L('Result','结果文件')],['diff',L('Patch','补丁')]]
   const snapshots = (original || snapshot) ? '<div class="snapshots">' +
-    '<span>' + L('Logged copies','日志中的副本') + '</span>' +
+    '<span>' + (f.edits[0]?.indexStatus==='matched' ?
+      L('Both Git object IDs match','已核对两个 Git 对象 ID') : L('Logged copies','日志中的副本')) + '</span>' +
     (original ? button('original',icon('download',14)+L('Before','修改前'),'text-btn','data-n="'+original.id+'"') : '') +
     (snapshot ? button('snapshot',icon('download',14)+L('After','修改后'),'text-btn','data-n="'+snapshot.id+'"') : '') +
     '</div>' : ''
   const summary = quantity(p.selected, 'change', 'changes', '处改动') + ' · ' +
     quantity(p.changed,'file','files','个文件')
-  main.innerHTML = header + '<section class="desk"><aside class="file-list"><div class="file-list-head">' +
-    L('Files','文件') + '<span>' + r.seen.size + '/' + p.files.length + L(' viewed',' 已查看') + '</span></div>' +
-    '<div class="file-rows">' + list + '</div></aside><div class="review-panel">' +
+  main.innerHTML = header + '<section class="desk">'+fileList(r)+'<div class="review-panel">' +
     '<div class="file-title">' + icon('file') + '<bdi>'+esc(f.path)+'</bdi>' +
     (isLoaded ? button('current',icon('open',14)+L('Reload','重新载入'),'text-btn'): '') +
     '</div><div class="tabbar"><div class="segment">' +
@@ -3421,11 +3721,14 @@ function exportDialog() {
   const p = currentPlan()
   if (!p?.patch) return
   const removing = p.files.filter(f => f.patch && f.proposed === null)
+  const hiddenChanges=review?fileEntries(review).hiddenChanges:0
   const unvisited = review ? p.files.filter(f => f.patch && !review.seen.has(f.path)).length : 0
   dialog(L('Review export','核对导出内容'),
     '<p>' + (review ? '' : L('Demo files only. ', '仅含演示文件。')) +
     quantity(p.changed,'file','files','个文件') + ' · ' +
     quantity(p.selected,'change','changes','处修改') + ' · ' + quantity(p.blocked,'item held','items held','项已保留') + '</p>' +
+    (hiddenChanges?'<p class="caution">'+quantity(hiddenChanges,'selected file outside the current filter',
+      'selected files outside the current filter','个选中文件不在当前筛选范围内')+'</p>':'')+
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
     (removing.length ? '<p class="caution">' + icon('warn')+L('Removes ','将移除 ') +
       esc(removing.map(f=>f.path).join(', ')) + '</p>' : '') +
@@ -3436,13 +3739,13 @@ function exportDialog() {
     '<div class="dialog-buttons">' + button('copyPatch',icon('copy',15)+L('Copy','复制'),'btn') +
     button('savePatch',icon('download',16)+'undo.patch','btn') +
     button('zip',icon('download',16)+L('Download ZIP','下载 ZIP'),'btn black') + '</div>' +
-    '<p class="footnote">' + L('ZIP includes proposed files, the patch and a review record. Keep it private. In a project copy, check before applying.',
-      'ZIP 包含建议文件、补丁及审阅记录，请妥善保管。应用前先在项目副本中运行检查。') + '</p>' +
+    '<p class="footnote">' + L('ZIP includes proposed files, the patch and a review record listing all paths in this turn. Keep it private. In a project copy, check before applying.',
+      'ZIP 包含建议文件、补丁和列出本轮全部路径的审阅记录，请妥善保管。应用前先在项目副本中运行检查。') + '</p>' +
     codeBox('git apply --check undo.patch') +
     '<details><summary>' + L('Has anything changed since preview?', '预览后文件又变了吗？') + '</summary><p>' +
     L('Extract your own ZIP outside the project. From your project root, point this command at the extracted review.json. It checks the original bytes, proposed files and exact patch.',
       '将自己的 ZIP 解压到项目外。在项目根目录里把命令中的路径改为解压后的 review.json，核对项目原文、结果文件和补丁。') +
-    '</p>' + codeBox('npx -y github:PlacidusaxAlarak/keepmine --verify ../keepmine/review.json') + '</details>' +
+    '</p>' + codeBox(COMMAND + ' --verify ../keepmine/review.json') + '</details>' +
     '<details><summary>'+L('After checking','检查通过后')+'</summary><p>'+
     L('If the patch looks right and the file contents have not changed, apply it in the copy and run your tests.',
       '确认补丁和文件版本无误后，在副本中应用并运行测试。')+'</p>' +
@@ -3482,6 +3785,7 @@ function dispatch(buttonEl) {
     case 'fillExample': return fillExample()
     case 'compareVersions': return runVersions()
     case 'readPaste': return readSession(el('paste').value)
+    case 'workspace': return openWorkspaceSample()
     case 'sample': return getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
     case 'inspect': return getReview(sample,new Map([[DEMO_NAME,demo.conflict?DEMO.conflict:DEMO.current]]),
       sample.turns[demo.index].number,undefined,demo.skip)
@@ -3494,7 +3798,7 @@ function dispatch(buttonEl) {
     case 'lang':
       zh = !zh; renderShell()
       if (meter) return renderUsage()
-      return review ? renderReview() : renderDemo()
+      return review ? renderReview(false) : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
         L('Going back to the demo clears this session and your selections from the page.',
@@ -3520,6 +3824,13 @@ function dispatch(buttonEl) {
     case 'block':
       if (r.skip.has(data.id)) r.skip.delete(data.id)
       else r.skip.add(data.id)
+      break
+    case 'onlyThis':
+      r.skip.clear(); r.remove.clear()
+      for(const file of r.plan.files) if (file!==f) for (const a of file.actions) r.skip.add(a.id)
+      break
+    case 'allFiles':
+      r.skip.clear();r.remove.clear()
       break
     case 'bulk':
       for (const a of f.actions.filter(a => !a.reason)) {
@@ -3552,6 +3863,7 @@ function dispatch(buttonEl) {
       const text = key === 'original' ? edit.before : edit.after
       return download(zipEntries([['files/'+f.path,text]]), 'keepmine-' + key + '.zip')
     }
+    case 'nextFile':
     case 'file': r.file = +data.n; r.limit=80; break
     case 'more': r.limit=(r.limit||80)+80; break
     case 'tab': r.tab = data.tab; break
@@ -3559,9 +3871,10 @@ function dispatch(buttonEl) {
   }
   const scroll = document.querySelector('.file-rows')?.scrollTop
   const blocks = document.querySelector('.block-list')?.scrollTop
-  renderReview()
+  renderReview(!['file','nextFile','tab','more'].includes(key))
   document.querySelector('.file-rows').scrollTop = scroll || 0
-  if (!['file','tab'].includes(key)) document.querySelector('.block-list').scrollTop = blocks || 0
+  if (key==='nextFile') document.querySelector('.chosen-file')?.scrollIntoView({block:'nearest'})
+  if (!['file','nextFile','tab'].includes(key)) document.querySelector('.block-list').scrollTop = blocks || 0
 }
 document.addEventListener('click', event => {
   const hit = event.target.closest('button[data-act]')
@@ -3625,6 +3938,7 @@ if (bootText !== 'null') {
   else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
+else if (location.hash === '#workspace') openWorkspaceSample()
 else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()

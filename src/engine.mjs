@@ -29,12 +29,15 @@ function anchored(lines, h, body) {
   return match < 0 ? match : match + h.left.length
 }
 
-// A later edit can hide one of two identical post-images. If both context
-// anchors recur, the other region might have changed length or moved.
-function repeatedContext(lines, h) {
-  if (!h.left.length && !h.right.length) return false
-  return (!h.left.length || uniqueMatch(lines, h.left) === -2) &&
-    (!h.right.length || uniqueMatch(lines, h.right) === -2)
+// A later edit can hide a twin by changing even one context anchor. With
+// a full base, allow an anchor known to repeat in that base if the opposite
+// side is still unique. A partial patch has no such guarantee.
+function repeatedContext(lines, h, recorded) {
+  const repeated=side=>side.length>0 && uniqueMatch(lines,side)===-2
+  const left=repeated(h.left),right=repeated(h.right)
+  if (left && right || !recorded) return left || right
+  if (left && (!h.right.length || uniqueMatch(recorded,h.left)!==-2)) return true
+  return right && (!h.left.length || uniqueMatch(recorded,h.right)!==-2)
 }
 
 // Translate a span on the post-agent version to today's file. Treat insertions
@@ -57,7 +60,7 @@ function locate(h, lines, later, recorded) {
   const restored = anchored(lines, h, h.old)
   if (pos === -2) return { reason: 'ambiguous' }
   if (restored >= 0 && pos < 0) return { reason: 'already' }
-  if (pos >= 0 && repeatedContext(lines, h)) return { reason: 'ambiguous' }
+  if (pos >= 0 && repeatedContext(lines, h, recorded)) return { reason: 'ambiguous' }
   // Text may have been restored in a different location. Re-inserting it
   // can silently duplicate a helper, import or entire paragraph.
   if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
@@ -121,11 +124,19 @@ function reverseStep(edit, live, skip, remove, budget) {
   const stop = reason => ({ text: live, actions: blocks.map((h, i) =>
     action(edit.id + ':' + i, edit.line, h, reason, false)) })
   if (!blocks?.length) return whole('lineEnding')
+  if (edit.indexStatus==='inconsistent') return stop('inconsistentGit')
+  if (edit.indexStatus==='already') return stop('already')
   if (blocks.length > 1000) return whole('complex')
   if (live === undefined || live === null) return stop(live === null ? 'missing' : 'unloaded')
   if (full && asLF(live) === asLF(edit.before)) return stop('already')
-  const style = fileStyle(live)
+  let style = fileStyle(live)
   if (!style || full && (!fileStyle(edit.before) || !fileStyle(edit.after))) return stop('lineEnding')
+  if (!live.includes('\n')) {
+    // A shortened file may no longer have a single terminator to inspect.
+    // Use earlier evidence instead of guessing LF for every platform.
+    if (full) style=fileStyle(edit.before)
+    else if (blocks[0].priorCRLF) style='\r\n'
+  }
   const lines = kmLines(asLF(live))
   // Bound scan work even with many tiny overlapping hunks in hostile logs.
   const same = full && asLF(live) === asLF(edit.after)
@@ -160,6 +171,7 @@ function reverseStep(edit, live, skip, remove, budget) {
     out += chunk
   }
   if (style === '\r\n') out = out.replaceAll('\n', '\r\n')
+  if (full && live===edit.after && actions.every(a=>a.selected)) out=edit.before
   if (!checkedText(out)) return stop('complex')
   return { text: out, actions }
 }

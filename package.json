@@ -1,6 +1,6 @@
 {
   "name": "keepmine",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Undo one AI coding turn. Keep your later edits. Local, read-only, no hooks.",
   "type": "module",
   "private": true,

@@ -23,7 +23,7 @@ KeepMine is a local review tool. It never applies changes to your working direct
 | Claude Code JSONL | Successful Edit or Write toolUseResult records with original text and actual replacement or structuredPatch | Staged, failed and incomplete results excluded |
 | Gemini CLI JSON / JSONL | Successful replace, edit or write_file with structured resultDisplay and path | For an absolute path supply the project root. Validate turn order after history rewrites. |
 | OpenCode JSON or one run's JSONL stream | Completed edit, write, multiedit or apply_patch with supported per-file metadata | Sanitized exports, truncated results, whole-step snapshots and summaries cannot identify individual writes. Open one run at a time. |
-| Git | One unquoted, same-path unified text diff per file with standard headers | No combined diffs, renames, binary changes or mode changes |
+| Git | One same-path unified text diff per file with standard headers, including Git’s quoted UTF-8 names | No combined diffs, renames, binary changes or mode changes |
 | Three versions | Original, agent result and current text for one relative path | Paste uses the browser's newline conventions. File selection retains original bytes. |
 
 Format support is field-based. New tool versions may omit or change records. Codex CLI 0.177.4, Claude Code 2.1.347, Gemini CLI 0.74.1 and OpenCode 2.7.0 were exercised in isolated test directories with canned local API responses. Each client modified an existing text file and created a new one in a single turn. KeepMine applied no changes. The resulting inverse patches were tested separately with Git in disposable copies. This does not constitute certification by those projects.
@@ -45,3 +45,11 @@ Use --verify on the extracted review.json from a ZIP you generated. It reads the
 ## Reporting
 
 Use [GitHub's private vulnerability report form](https://github.com/PlacidusaxAlarak/keepmine/security/advisories/new) for sensitive findings. For ordinary parser issues, file a public issue with a small invented example. Never include real session data, tokens, proprietary code, private URLs or credentials.
+
+## Git evidence
+
+Use [Git's --full-index option](https://git-scm.com/docs/git-diff) on a trusted text diff. For a modified file with both full object names, KeepMine compares the current bytes to the result blob. If those match, it reconstructs the earlier text at the recorded spans and checks the other blob. Only a match on both sides enables a full-file base for that comparison. A conflicting reconstruction is held. A file already matching the earlier blob is left alone. A changed workspace, Git filters, shortened IDs or unavailable Web Crypto may require the conservative context matcher instead.
+
+Git's [blob representation](https://git-scm.com/book/en/v2/Git-Internals-Git-Objects) includes the content length in bytes. This check is local. It does not contact Git, fetch objects or authenticate who created the patch. Git's [quoted filenames](https://git-scm.com/docs/git-config) are decoded for UTF-8 octets before path validation. Unsupported escapes, inconsistent headers and empty-file inputs without an explicit empty-blob index are rejected. Standard input with --session - accepts up to 4 MiB of UTF-8 Git diff data. Use a shell that preserves the original bytes.
+
+A project folder may contain nested repositories if the recorded root covers them. Paths must be inside that one explicitly chosen parent. KeepMine does not cross into siblings outside it. Applying a patch to several repositories is not an atomic transaction. Test on a disposable copy. The --only PATH option limits project reads by exact relative name. Filtering the list in the browser never changes the patch by itself.

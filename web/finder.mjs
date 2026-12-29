@@ -52,6 +52,7 @@ function showMatches() {
 
 function updateReadable(r,unreadable) {
   r.unreadable = unreadable
+  for (const draft of r.drafts.values()) draft.seen.clear()
   for (const s of r.catalog) {
     const paths=new Set(s.turns.flatMap(t=>t.edits.map(e=>e.path)))
     const count=[...unreadable].filter(name=>paths.has(name)).length
@@ -66,12 +67,13 @@ function chooseTurn(group,index,file=0) {
   if (!next) return
   if (modal.open) modal.close()
   if (next !== previous) {
-    r.drafts.set(previous,r.skip)
-    r.session=s; r.index=index; r.skip=r.drafts.get(next) || new Set()
-    r.seen.clear()
+    r.drafts.set(previous,{skip:r.skip,seen:r.seen})
+    const draft=r.drafts.get(next)
+    r.session=s; r.index=index; r.skip=draft?.skip || new Set()
+    r.seen=draft?.seen || new Set()
     r.remove.clear()
   }
-  r.file=file; r.tab='blocks'; r.limit=80
+  r.filter=''; r.file=file; r.tab='blocks'; r.limit=80
   renderReview()
   el('turns').focus({preventScroll:true})
   document.querySelector('.row-file.chosen-file')?.scrollIntoView({block:'nearest'})

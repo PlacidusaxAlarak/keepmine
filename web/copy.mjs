@@ -1,6 +1,6 @@
 const REPO = 'https://github.com/PlacidusaxAlarak/keepmine'
 const DEMO_NAME = 'scene.json'
-const COMMAND = 'npx -y github:PlacidusaxAlarak/keepmine'
+const COMMAND = 'npx -y ' + REPO + '/releases/download/v' + VERSION + '/keepmine-' + VERSION + '.tgz'
 let zh = new URLSearchParams(location.search).get('lang') === 'zh' ||
   (!location.search.includes('lang=') && navigator.language.startsWith('zh'))
 function L(en, chinese) { return zh ? chinese : en }
@@ -23,6 +23,7 @@ function why(reason) {
     noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
+    inconsistentGit: ['Current bytes match the recorded Git result, but the inverse does not match its original. Check the patch.', '当前文件与补丁的目标版本一致，但还原结果与原版本不符，请检查补丁。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],

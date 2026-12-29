@@ -1,5 +1,25 @@
 # Changes
 
+## 1.4.0
+
+- [Review a 14-file example](https://placidusaxalarak.github.io/keepmine/#workspace). Sort by selected patch size or held items, filter by path, select one file or move to the next unviewed file.
+- Limit project reads with `--only path/to/file`. Pipe a Git diff via `--session -`. Decode Git's quoted UTF-8 paths and accept indexed empty files.
+- [Check both Git blob IDs](SECURITY.md#git-evidence) for modified files when given a diff from `git show --full-index` or `git diff --full-index`. Keep ambiguous matches out of the patch when only one side of a repeated block has changed.
+- Recover a known earlier CRLF style when a file has been shortened to one unterminated line.
+
+### Recovery checks
+
+[The workspace test](tests/workspace.test.mjs) uses the [same input generator](src/scenario.mjs) as the 14-file browser example. The test creates three Git repositories under one common project root. It stages some work, adds a local draft, simulates two recorded turns and adds a manual change in each file. One edit overlaps the first turn. The generated patch reverses the other 13, keeps the later changes and leaves each repository's staged entries intact when the test harness applies the patch in a temporary copy.
+
+Two seeded checks can be run from the repository root. The figures below are synthetic test results, not success rates for real sessions.
+
+| Script | Inputs and results |
+|---|---|
+| `node scripts/check-merges.mjs 100000` | All 99,820 cases with different before and after text matched the originals byte for byte after reversal with full snapshots. With hunk evidence alone, 19,379 of these deliberately repetitive file pairs had every change selected. The remainder had at least one held item. Across 200,000 separate tests of disjoint edits, 191,460 inverses succeeded and 8,540 were held. All 200,000 same-location human replacements were preserved. |
+| `node scripts/check-git-objects.mjs` | 500 generated files with no subsequent drift. With shortened Git IDs, 223 were fully restored, and 438 had at least one change proposed. Full IDs matched both versions for all 500. Git applied the latter patch and all files matched the originals. Both Git object formats produced these results on the same data. |
+
+Run the second script with `sha1` as an argument on Git installations without SHA-256 repository support. These checks do not establish authorship or semantic correctness.
+
 ## 1.3.0
 
 - Inspect local Codex or Claude Code counters using `--usage --latest`, or compare two explicit JSONL files. [Try the synthetic example](https://placidusaxalarak.github.io/keepmine/#usage).

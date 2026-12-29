@@ -269,3 +269,24 @@ test('a path exceeding the per-file limit leaves other paths available for revie
   assert.equal(plan.files[1].proposed,'old')
   assert.equal(plan.blocked,1)
 })
+
+test('CRLF before an empty or unterminated result is recovered when the original style is known',()=>{
+  const before='start\r\nbody\r\nend\r\n'
+  for (const after of ['', 'one line','new\nfile\n']) {
+    assert.equal(check(before,after,after).proposed,before)
+  }
+  const plain='@@ -1,3 +1 @@\n-start\r\n-body\r\n-end\r\n+one line\n\\ No newline at end of file\n'
+  assert.equal(fromDiff(plain,'one line').proposed,before)
+  assert.throws(()=>parseHunks(plain.replace('-start\r\n','-start\n')),/lineEnding/)
+})
+test('one repeated anchor and a changed twin are enough to hold a possible wrong-location match',()=>{
+  const before='left\nold\nright\n',after='left\nnew\nright\n'
+  const hunk='@@ -1,3 +1,3 @@\n left\n-old\n+new\n right\n'
+  for (const live of ['left\nmanual\nother\n'+after,after+'other\nmanual\nright\n',
+    'left\nmanual\n'+after,after+'manual\nright\n']) {
+    for(const f of [check(before,after,live),fromDiff(hunk,live)]) {
+      assert.equal(f.actions[0].reason,'ambiguous')
+      assert.equal(f.patch,'')
+    }
+  }
+})

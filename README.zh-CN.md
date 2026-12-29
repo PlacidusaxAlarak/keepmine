@@ -26,7 +26,25 @@ npx -y github:PlacidusaxAlarak/keepmine --recent
 
 **查看冲突。** [打开有重叠改动的案例](https://placidusaxalarak.github.io/keepmine/?lang=zh#conflict)。助手把星星从 320 颗减到 18 颗，你后来改成了 88 颗。审阅页可以看到三个数字。点开「补丁」，只有恢复极光这一处改动。
 
+**一次改了 14 个文件？** [试试多项目示例](https://placidusaxalarak.github.io/keepmine/?lang=zh#workspace)。切换“保留项优先”查找冲突。筛选 `index.ts` 可看到三个不同路径。筛选只改变列表，点击“只选此文件”才会缩小补丁范围。
+
 **没有日志。** 打开会话 → **直接比较三个版本**，提供修改前、AI 改动后、当前三个版本。也可以直接打开自己确认过的 Git 差异。
+
+### 直接审阅一次 Git 提交
+
+在可信仓库中输入下列命令。可将 `HEAD` 换成你要检查的提交。补丁以整次提交为范围，无法判断每一行的作者。
+
+~~~sh
+git show --format= --no-color --no-ext-diff --no-textconv --full-index HEAD | npx -y github:PlacidusaxAlarak/keepmine --session -
+~~~
+
+只查一个文件时加上 `--only src/index.ts`，精确匹配项目相对路径。若当前文件和还原结果分别与两个完整 Git 对象标识相符，重复片段和被清空的文件也能审阅。当前文件与前后两个版本都不同时，退回严格的上下文匹配。[查看适用条件](SECURITY.md#git-evidence)。
+
+如果只想读已有日志，可以用 Node.js 20+ 和 npm 直接下载指定版本的发布包，无需安装 Git。
+
+~~~sh
+npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.4.0/keepmine-1.4.0.tgz --recent
+~~~
 
 ### Token 都花在哪了？
 
@@ -57,7 +75,7 @@ Windows 用户可将 ~ 换成用户主目录。不同版本记录的字段会有
 
 - 有完整版本时做三方比较。只有局部补丁时，要求上下文精确、唯一匹配。同一轮多次写入按相反顺序还原。
 - 重叠改动、无法定位和读取失败的项目会保留。新建文件默认不移除。即使你明确选择移除，也必须能确认内容仍然一致。Codex 的 add 和 Claude Code 的 create 记录可能来自[覆盖已有文件](SECURITY.md#a-creation-record-can-be-misleading)，这两种记录禁止移除。
-- 未选择文件不会被当作文件不存在。日志里有完整副本时，可以单独下载。
+- 未选择文件不会被当作文件不存在。日志里有完整副本时，可以单独下载。审阅清单会列出本次范围内的全部路径，包括没有加入补丁的文件。
 - 没有记录的 shell 操作、重命名、二进制文件、云端状态等可能无法处理。文本匹配无法证明代码仍然正确。
 
 把**你自己生成**的 ZIP 解压到项目外的目录，准备一份保留所有当前文件的项目副本。在副本根目录核对是否有新改动。

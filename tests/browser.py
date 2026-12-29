@@ -370,6 +370,95 @@ def usage_check(browser):
     assert not errors,errors
     p.close()
 
+def workspace_check(browser):
+    p=browser.new_page(locale='en-US',viewport={'width':1280,'height':800},reduced_motion='reduce')
+    p.set_default_timeout(6000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(PAGE+'#workspace')
+    p.wait_for_selector('#file-filter')
+    assert p.locator('.row-file').count()==14
+    assert '13 files' in p.locator('.desk-bottom').inner_text()
+    p.locator('#file-sort').select_option('held')
+    assert p.locator('.row-file bdi').first.inner_text()=='server/src/theme-13.ts'
+    click(p,'nextFile')
+    assert 'handpicked' in p.locator('.held-context').inner_text()
+    p.locator('#file-filter').fill('INDEX.TS')
+    assert p.locator('.row-file').count()==3
+    assert '10 selected files hidden' in p.locator('.filtered').inner_text()
+    click(p,'export')
+    assert '10 selected files outside' in p.locator('dialog').inner_text()
+    click(p,'close')
+    p.locator('.row-file',has_text='server/src/index.ts').click()
+    click(p,'onlyThis')
+    assert '1 file' in p.locator('.desk-bottom').inner_text()
+    assert p.locator('.line-counts').count()==1
+    click(p,'export')
+    with zipfile.ZipFile(io.BytesIO(downloaded(p,'zip'))) as z:
+        assert set(z.namelist())=={'review.json','undo.patch','files/server/src/index.ts'}
+        assert z.read('undo.patch').count(b'diff --git ')==1
+        assert b'client/src/' not in z.read('undo.patch')
+        assert b'handpicked' not in z.read('undo.patch')
+        result=z.read('files/server/src/index.ts').decode()
+        for token in ['spacing = 4','theme = "coast"','manual addition','staged change','local draft']:
+            assert token in result
+    click(p,'close')
+    p.locator('#turns').select_option('1')
+    assert '14 files' in p.locator('.desk-bottom').inner_text()
+    p.locator('#turns').select_option('0')
+    assert '1 file' in p.locator('.desk-bottom').inner_text()
+    assert '3/14' in p.locator('.file-list-head').inner_text()
+    click(p,'allFiles')
+    p.locator('#file-sort').select_option('size')
+    assert p.locator('.row-file bdi').first.inner_text()=='client/src/theme-3.ts'
+    for w in [320,375,390,430,768,940,1200]:
+        p.set_viewport_size({'width':w,'height':820})
+        assert p.evaluate('document.documentElement.scrollWidth')<=w,(w,'workspace')
+    click(p,'export')
+    patch=downloaded(p,'savePatch')
+    assert patch.count(b'diff --git ')==13
+    assert b'theme-13.ts' not in patch
+    assert b'handpicked' not in patch
+    assert not errors,errors
+    p.close()
+
+def git_patch_check(browser):
+    """Exercise native Git UTF-8 quoting, full index names, absent context and reload."""
+    with tempfile.TemporaryDirectory() as directory:
+        base=Path(directory)
+        file=base/'中文 标题.txt'
+        def git(*args):
+            return subprocess.check_output(['git','-c','core.autocrlf=false','-c','core.quotePath=true',*args],cwd=base)
+        git('init','-q')
+        before='第一行\r\n保留换行\r\n'.encode()
+        file.write_bytes(before)
+        git('add','--all')
+        file.write_bytes(b'')
+        patch=base/'input.patch'
+        patch.write_bytes(git('diff','--full-index','--no-color','--no-ext-diff'))
+        p=browser.new_page(locale='en-US',viewport={'width':1024,'height':800},reduced_motion='reduce')
+        p.set_default_timeout(6000)
+        errors=[]
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.goto(PAGE+'#open')
+        p.locator('#log').set_input_files(patch)
+        p.wait_for_selector('#turns')
+        p.locator('#current').set_input_files(file)
+        p.wait_for_selector('[data-act=export]:enabled')
+        assert 'Both Git object IDs match' in p.locator('.snapshots').inner_text()
+        click(p,'export')
+        with zipfile.ZipFile(io.BytesIO(downloaded(p,'zip'))) as z:
+            assert z.read('files/'+file.name)==before
+            assert json.loads(z.read('review.json'))['files'][0]['gitObjects']=='matched'
+        click(p,'close')
+        file.write_bytes(b'a different file')
+        p.locator('#current').set_input_files(file)
+        p.wait_for_selector('[data-act=export]:disabled')
+        assert 'different bytes' in p.locator('.caution').inner_text()
+        assert p.locator('.snapshots').count()==0
+        p.close()
+        assert not errors,errors
+
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
     try:
@@ -399,6 +488,8 @@ if __name__=='__main__':
                 folder_check(b)
                 recent_check(b)
                 usage_check(b)
+                workspace_check(b)
+                git_patch_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:
