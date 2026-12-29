@@ -83,7 +83,8 @@ function renderDemo() {
       (demo.undone ? button('back',icon('reset'),'square',aria(L('Compare again','重新对比'))) : '') +
       '</div></div></div></div></section>' +
     '<div class="under"><span>' + icon('shield',17) + L('Local processing. Your files stay on this device.','仅在本机处理，文件不会上传。') +
-    '</span><div class="under-actions">'+button('usage',icon('meter',15)+L('Inspect tokens','分析用量'),'text-btn')+
+    '</span><div class="under-actions">'+button('rescue',icon('history',15)+L('Recover chat','找回对话'),'text-btn')+
+    button('usage',icon('meter',15)+L('Inspect tokens','分析用量'),'text-btn')+
     (demo.conflict || demo.undone || !scene ?
       button('inspect',L('Inspect these edits','逐行审阅这次改动') + icon('arrow',15),'text-btn') :
       button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn')) + '</div></div>' +

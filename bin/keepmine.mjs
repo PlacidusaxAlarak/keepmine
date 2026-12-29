@@ -12,6 +12,8 @@ import { discover, discoverRecent, embed, loadWorkspace, readSessionFile, samePr
 import { receipt } from '../src/archive.mjs'
 import { discoverUsage, embedData, readUsageFile, onlyPath } from '../src/local.mjs'
 import { parseUsage, usageManifest, exampleUsageLog, peakObservation } from '../src/usage.mjs'
+import { rescueExample, rescueSummary } from '../src/rescue.mjs'
+import { readRescueFile } from '../src/rescue-local.mjs'
 
 const packagePath = file => fileURLToPath(new URL('../'+file,import.meta.url))
 const version = JSON.parse(readFileSync(packagePath('package.json'),'utf8')).version
@@ -22,6 +24,8 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  keepmine --recent                  Find turns in up to 12 project sessions',
   '                                     (Codex, Claude Code and Gemini CLI)',
   '  keepmine --session PATH            Open one log, export or Git diff',
+  '  keepmine --rescue --session PATH   Read surviving messages, including large JSONL logs',
+  '  keepmine --rescue --session PATH --json  Print counts and gap locations without text',
   '  git show --format= --no-color --no-textconv --no-ext-diff --full-index HEAD | keepmine --session -',
   '  Add -U60000 before HEAD for whole-file context. Limit to one path and keep the diff private.',
   '  keepmine --usage --latest          Inspect recorded counts without reading your code',
@@ -37,7 +41,7 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  --json          Print a receipt without code or prompts',
   '  --usage         Inspect Codex or Claude Code JSONL counters (--demo, --latest or --session)',
   '  --compare PATH  Compare a second log from the same client in usage mode',
-  '  --text          Print usage highlights in this terminal',
+  '  --text          Print usage or rescue totals in this terminal',
   '  --no-open       Print a single-use local URL without opening a browser',
   '  --remap         Explicitly compare a moved session with this new root',
   '  --version       Print version',
@@ -116,12 +120,34 @@ async function inspectUsage(args) {
   }
   return openReview(embedData(readFileSync(packagePath('docs/index.html'),'utf8'),{profiles,example}),args)
 }
+async function inspectRescue(args) {
+  const supported=['rescue','session','demo','json','text','no-open']
+  if (Object.keys(args).some(k=>!supported.includes(k)) || args.json && args.text ||
+      args.demo && args.session!==undefined || args.session==='-' || args.session==='')
+    throw new Error('Use --rescue with one explicit --session PATH or --demo. Choose --json or --text for counts.')
+  const example=!args.session
+  const recovery=example?rescueExample():await readRescueFile(resolve(args.session)).catch(e=>{
+    if (e.code) throw new Error('rescueFile')
+    throw e
+  })
+  if (args.json) return console.log(JSON.stringify({...rescueSummary(recovery),example},null,2))
+  if (args.text) {
+    if (example) console.log('Synthetic example')
+    const {source,compression,records,bytes,counts,omitted}=recovery
+    console.log(source+' · '+compression+' · '+records+' records · '+bytes+' decoded bytes')
+    console.log(recovery.messages.length+' messages retained · '+omitted+' omitted by retention limit')
+    console.log(JSON.stringify(counts))
+    return console.log('Text reading copy only. No source changes or session import.')
+  }
+  return openReview(embedData(readFileSync(packagePath('docs/index.html'),'utf8'),{recovery,example}),args)
+}
+
 async function main() {
   const bool = { type: 'boolean' }
   const { values: args } = parseArgs({ options: {
     help: { ...bool, short:'h' }, version:bool, demo:bool, latest:bool, recent:bool, session:{type:'string'},
     verify:{type:'string'}, root:{type:'string'}, turn:{type:'string'}, list:bool, patch:bool, json:bool, 'no-open':bool, remap:bool,
-    usage:bool, compare:{type:'string'}, text:bool, only:{type:'string'}
+    usage:bool, rescue:bool, compare:{type:'string'}, text:bool, only:{type:'string'}
   }})
   if (args.version) return console.log(version)
   if (args.help || !Object.keys(args).length) return console.log(help)
@@ -130,8 +156,9 @@ async function main() {
     const n = await verifyReview(realpathSync(resolve(args.root || '.')),resolve(args.verify))
     return console.log('Verified ' + n + ' file(s). Current bytes, proposed files and patch match this review. No changes made.')
   }
+  if (args.rescue) return inspectRescue(args)
   if (args.usage) return inspectUsage(args)
-  if (args.compare!==undefined || args.text) throw new Error('--compare and --text require --usage.')
+  if (args.compare!==undefined || args.text) throw new Error('Use --compare with --usage, or --text with --usage or --rescue.')
   if ([args.demo, args.latest, args.recent, args.session].filter(Boolean).length !== 1 ||
     [args.list,args.json,args.patch].filter(Boolean).length > 1)
     throw new Error('Choose one of --session PATH, --latest, --recent, --demo and at most one output format. See --help.')
@@ -161,7 +188,7 @@ async function main() {
     }
   }
   if (!session.turns.length && only!==undefined) throw new Error('No recorded edit for that exact path. Use --list to check available paths.')
-  if (!session.turns.length) throw new Error('No supported, completed edits. Try a different log. ' + JSON.stringify(session.warnings))
+  if (!session.turns.length) throw new Error('No supported, completed edits. To read messages use --rescue --session PATH. ' + JSON.stringify(session.warnings))
   if (args.list) {
     for (const [i,s] of (recent?.sessions || [session]).entries()) {
       console.log((recent ? 'Session ' + (i+1) + ' · ' : '') + s.source + ' · turns with recorded file edits')
@@ -197,6 +224,14 @@ async function main() {
 }
 main().catch(error => {
   const messages={ noUsage:'No supported usage counters or text tool results. Choose a Codex or Claude Code JSONL log.',
+    rescueFile:'Use an ordinary file without links.',
+    rescueChanged:'The input changed during reading. Use a stable copy.',
+    rescueFormat:'No recognized session format. Try a Codex, Claude Code or Gemini CLI JSONL file or an OpenCode JSON export.',
+    rescueRuntime:'Zstandard requires a Node.js runtime with built-in Zstd support, such as Node.js 24.',
+    rescueCompression:'Incomplete or unsupported compressed stream. Keep the original and check a separate copy.',
+    rescueWindow:'This Zstandard frame exceeds the 64 MiB window limit.',
+    rescueDictionary:'This Zstandard file requires an external dictionary.',
+    rescueLimit:'Up to 32 GiB of JSONL and one million lines, or a 24 MiB JSON document. Compressed inputs have additional limits.',
     unsafe:'Unsafe, private or out-of-project file path.',
     badPatch:'Invalid or incomplete Git text diff. Check all file and hunk headers.',
     unsupportedPatch:'Unsupported diff type. Choose a single-path text change without renames, modes or binary edits.',

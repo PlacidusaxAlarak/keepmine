@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KfD2WENgKWY7cPPiwFjtitQXCkPPsMXS7bJGYbubNlw='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-USNjNE0rFwm0WiU9Lc2kVX1FdABi5RjZbtlUnbC69Os='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Undo one AI coding turn and keep your later edits. Preview a reverse patch from a local Codex, Claude Code, Gemini CLI or OpenCode session. No installation beforehand.">
 <meta name="theme-color" content="#f8f8f5">
@@ -404,8 +404,8 @@ textarea{resize:vertical}
   footer{flex-direction:column;align-items:flex-start;gap:5px;padding-top:15px}
 }
 @media(max-width:390px){
-  nav:has(button[data-act=home],button[data-act=usageBack]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
-  nav:has(button[data-act=home],button[data-act=usageBack]) .star .icon{display:block}
+  nav:has(button[data-act=home],button[data-act=usageBack],button[data-act=readBack]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
+  nav:has(button[data-act=home],button[data-act=usageBack],button[data-act=readBack]) .star .icon{display:block}
   .hero p,:lang(zh-CN) .hero p{font-size:14px}
   .segment button{padding-inline:7px}.studio-tools{gap:3px}
   .example-name{font-size:12px}.sky-label{font-size:10px;top:7px}
@@ -569,6 +569,114 @@ textarea{resize:vertical}
   .usage-table td{overflow-wrap:anywhere}
   .under-actions{gap:11px}
 }
+/* Conversation recovery. A reading copy is never a source for edits. */
+.rescue{max-width:1060px;margin:auto;font-variant-numeric:tabular-nums}
+.rescue .desk-head{margin-bottom:11px}
+.rescue .tool-row{gap:10px 16px}
+.reading-intro{color:#545d55;font-size:15px;line-height:1.55}
+.reading-recap,.reading-panel{border:1px solid var(--line);background:white;overflow:hidden;border-radius:16px}
+.reading-recap{padding:15px 21px 16px;margin:21px 0 14px}
+.recap-line,.read-key,.read-key span,.read-search,.read-filters,.read-meta,.read-pages,
+.read-head,.read-tail,.read-bottom,.read-stats>div,#read-progress:not([hidden]),.picked{display:flex;align-items:center}
+.recap-line{gap:7px 14px;flex-wrap:wrap;font-size:13px;color:#535e57}
+.recap-line h2{font-size:22px;font-weight:640;letter-spacing:-.04em;color:var(--ink);line-height:1.3}
+.recap-line .text-btn{margin-left:auto;color:#2c5446;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.reading-strip{display:flex;gap:3px;margin:12px 0 10px;min-height:11px}
+.reading-strip i{display:block;min-width:0;flex:1;border-radius:2px}
+.read-key{gap:5px 20px;flex-wrap:wrap;font-size:12px;color:#48544a}
+.read-key span,.picked{gap:5px}
+.read-key i{width:9px;height:9px;border-radius:2px}
+.reading-recap .saved{background:#367d64}
+.reading-recap .other{background:#c8cdc8}
+.reading-recap .damage{background:repeating-linear-gradient(120deg,#d25d27 0 3px,#ffcda9 3px 6px)}
+.reading-recap .caution{margin-top:10px;border-radius:6px}
+.reading-panel{display:grid;grid-template-columns:minmax(280px,36%) minmax(0,1fr);box-shadow:0 2px 4px #1a201705,0 16px 30px -18px #22251314}
+.reading-index{min-width:0;background:#fafaf8;border-right:1px solid var(--line);padding:16px 12px 10px}
+.read-search{background:white;gap:8px;border:1px solid #cfd3cc;border-radius:9px;padding:0 10px;color:#626d64;margin:0 4px}
+.read-search:focus-within{outline:2px solid #236fc8;outline-offset:2px}
+.read-search input{min-width:0;width:100%;color:#29372e;min-height:38px;font-size:14px;border:none;background:none;outline:none}
+.read-filters{font-size:12px;font-weight:550;margin:12px 4px 8px;color:#515a54;gap:4px}
+.read-filters button{padding:5px 10px;border-radius:6px}
+.read-filters button:hover{background:#efefea}
+.read-filters button[aria-pressed=true]{background:#272e29;color:white}
+.read-filters span{font-size:11.5px;margin-left:auto}
+.read-list{overflow:auto;max-height:324px;overscroll-behavior:contain;padding:1px}
+.read-row{display:block;border:1px solid transparent;text-align:left;width:100%;padding:9px 11px;border-radius:9px;background:none}
+.read-row:focus-visible,.read-filters button:focus-visible{outline-offset:-2px}
+.read-row[aria-pressed=true]{background:white;border-color:#b2c7ba;box-shadow:0 2px 3px #26392a08}
+.read-row:hover{background:#f1f3ef}
+.read-meta,.picked{font-size:12px;font-weight:540;color:#505b54;justify-content:space-between}
+.picked{color:#1e6b48}
+.read-row bdi{font-size:14px;font-weight:510;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:3px}
+.read-pages,.read-head,.read-tail,.read-bottom,.read-stats>div,#read-progress:not([hidden]){justify-content:space-between;gap:6px 12px;flex-wrap:wrap}
+.read-pages,.read-tail,.read-bottom span,.read-head small{font-size:12px;font-weight:450;color:#59635c}
+.read-pages{padding-inline:8px;margin-top:6px}
+.reading-message{display:flex;flex-direction:column;min-width:0;padding:20px 25px 15px}
+.read-head h2{font-size:19px;letter-spacing:-.025em}
+.read-head small{letter-spacing:0}
+.read-head .text-btn{border:1px solid #dfe2da;border-radius:7px;padding:4px 10px}
+.read-head .on{color:#9d310e;background:#fff4ed;border-color:#f5c4aa}
+#read-body,.read-preview{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;tab-size:4}
+#read-body{margin:14px 0 24px;padding:13px 0;min-height:155px;max-height:295px;font:16.5px/1.75 Geist,sans-serif;letter-spacing:-.01em}
+#read-body mark{color:#362c13;background:#ffdf87;border-radius:2px}
+.read-tail{justify-content:flex-start;padding-top:10px;border-top:1px solid #ebeee8;margin-top:auto}
+.read-tail .text-btn{font-size:12px}
+.read-tail .text-btn:disabled{color:#949992}
+.read-tail .text-btn:last-child{margin-left:auto}
+.read-bottom{grid-column:1/-1;border-top:1px solid var(--line);padding:16px 21px;gap:14px}
+.read-bottom b,.read-bottom span{display:block}
+.read-bottom .text-btn{font-size:13px;text-decoration:underline}
+.read-bottom .btn{font-size:14px}
+.read-preview{border:1px solid var(--line);border-radius:8px;background:#f8f8f5;padding:15px;max-height:46vh;line-height:1.6;font-size:13px;margin-top:15px}
+.read-stats{margin:13px 0 17px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.read-stats>div{padding:5px 0}
+.read-stats dd{margin:0;font-weight:610}
+.read-table{overflow:auto}
+.read-table table{border-collapse:collapse;width:100%;font-size:12px;text-align:left;font-variant-numeric:tabular-nums}
+.read-table td,.read-table th{padding:7px 9px;border-bottom:1px solid #dfe3dc;white-space:nowrap}
+#read-progress:not([hidden]),#read-error:not([hidden]){padding:11px 14px;border-radius:10px;font-size:14px;margin-top:12px}
+#read-progress:not([hidden]){background:#e7f5ed;color:#185437}
+@media(max-width:880px){
+  .reading-index{padding:12px 9px 9px}.reading-message{padding:15px 18px}
+  .read-bottom{padding:14px}.read-bottom .tool-row{gap:10px}.read-bottom .btn{padding-inline:13px}
+  .read-tail{gap:4px 8px}.read-key{gap:6px 14px}
+}
+@media(max-width:720px){
+  .rescue .desk-head{gap:11px;margin-bottom:9px}.rescue .tool-row{gap:10px}
+  .reading-intro{font-size:13px}.reading-recap{margin:15px 0 9px;padding:12px 13px}
+  .reading-panel{display:block}.reading-index{border-right:0;border-bottom:1px solid var(--line)}
+  .reading-strip{min-height:10px;gap:1px;margin:9px 0}.recap-line{gap:4px;font-size:12px}
+  .recap-line h2{font-size:19px;width:100%}.recap-line .text-btn{font-size:12px}
+  .read-list{max-height:149px}.read-row{padding:6px 10px}.read-filters{margin:7px 4px 4px}
+  .read-key{gap:4px 10px;font-size:11.5px}.read-search input{min-height:36px;font-size:16px}
+  .read-pages{margin:0}.reading-message{padding:12px 14px}
+  .read-head h2{font-size:17px}.read-head .text-btn{font-size:12px}
+  #read-body{margin:8px 0 13px;padding:6px 0;min-height:62px;max-height:35vh;font-size:15.5px}
+  .read-tail{padding-top:5px;gap:4px 8px}.read-bottom{gap:10px}.read-bottom .tool-row{width:100%;justify-content:space-between}
+  .read-bottom .btn{font-size:13px;min-height:39px}.read-bottom .text-btn{font-size:12px}
+  .read-bottom span{line-height:1.4}
+}
+@media(max-width:380px){.read-tail .icon{display:none}.read-tail,.read-tail .text-btn{font-size:11.5px}.read-tail{gap:4px 5px}.read-bottom .btn{padding-inline:9px}}
+@media(min-width:721px) and (max-height:860px){
+  .rescue .desk-head{margin-top:21px;margin-bottom:7px}
+  .rescue .desk-head h1{font-size:30px;margin-top:4px}
+  .reading-recap{padding:10px 18px 12px;margin:14px 0 12px}
+  .recap-line h2{font-size:20px}
+  .reading-strip{margin:7px 0}
+  .read-list{max-height:clamp(135px,100dvh - 505px,315px)}
+  .reading-message{padding-block:15px}
+  #read-body{margin:8px 0 12px;min-height:82px;max-height:clamp(160px,100dvh - 530px,294px)}
+  .read-bottom{padding-block:11px}
+}
+@media(min-width:375px) and (max-width:720px){
+  .rescue .desk-head{flex-direction:row;align-items:flex-end;flex-wrap:wrap;gap:6px}
+  .rescue .desk-head h1{font-size:25px}
+  .rescue .desk-head .eyebrow{font-size:10.5px}
+}
+@media(max-width:720px){
+  .read-list{max-height:120px}
+  .rescue .desk-head{margin-top:16px}
+}
 /* Geist
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 
@@ -674,7 +782,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */</style>
 <script id="local-data" type="application/json">null</script>
 <script>(() => { 'use strict';
 const MARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\" fill=\"none\">\n  <rect width=\"36\" height=\"36\" rx=\"10\" fill=\"#ef5422\"/>\n  <path d=\"M14.7 7.5 7 15l7.7 7.5M8 15h12a8 8 0 0 1 8 8v3\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\"/>\n  <path d=\"M9 27h9\" stroke=\"#ffccab\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\n</svg>";
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","rewrites":"{\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/studio\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:10:00Z\",\"payload\":{\"turn_id\":\"turn-1\",\"type\":\"user_message\",\"message\":\"Make the cards gray and square\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:10:00Z\",\"payload\":{\"turn_id\":\"turn-1\",\"type\":\"patch_apply_end\",\"call_id\":\"write-1\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,5 +1,5 @@\\n .card {\\n-  color: navy;\\n+  color: gray;\\n   padding: 1rem;\\n-  border-radius: 12px;\\n+  border-radius: 0;\\n }\\n\"}}}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:20:00Z\",\"payload\":{\"turn_id\":\"turn-2\",\"type\":\"user_message\",\"message\":\"Try teal instead\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:20:00Z\",\"payload\":{\"turn_id\":\"turn-2\",\"type\":\"patch_apply_end\",\"call_id\":\"write-2\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,3 +1,3 @@\\n .card {\\n-  color: gray;\\n+  color: teal;\\n   padding: 1rem;\\n\"}}}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:30:00Z\",\"payload\":{\"turn_id\":\"turn-3\",\"type\":\"user_message\",\"message\":\"Go back to gray\"}}\n{\"type\":\"event_msg\",\"timestamp\":\"2026-12-18T12:30:00Z\",\"payload\":{\"turn_id\":\"turn-3\",\"type\":\"patch_apply_end\",\"call_id\":\"write-3\",\"success\":true,\"changes\":{\"theme.css\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,3 +1,3 @@\\n .card {\\n-  color: teal;\\n+  color: gray;\\n   padding: 1rem;\\n\"}}}}","theme":".card {\n  color: gray;\n  padding: 1rem;\n  border-radius: 0;\n}\n\n/* Hand edit */\n.card:hover { opacity: 0.8; }\n","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
 
 // src/common
@@ -2442,6 +2550,289 @@ function workspaceScenario(root='/demo/design') {
   return {repos,held,staged,files,expected,log:rows.map(r=>JSON.stringify(r)).join('\n')+'\n'}
 }
 
+// src/rescue
+
+// This mode makes a text reading copy only. Its data must never be used as
+// evidence for an undo or sent to the usage inspector or an agent.
+const rescueLimits = Object.freeze({
+  stream: 32 * 1024 ** 3, inputRow: 4 * 1024 ** 2, records: 1_000_000,
+  document: 24 * 1024 ** 2, message: 256 * 1024,
+  first: 64, last: 4096, firstBytes: 1024 ** 2, lastBytes: 7 * 1024 ** 2
+})
+const rescueEncoder = new TextEncoder()
+const stringPart = x => typeof x==='string' ? x : ''
+
+// Collect only fields used for conversational text. Never stringify objects,
+// parse tool outputs or guess a missing user message from model inputs.
+function contentText(value, kind) {
+  if (typeof value==='string') return value
+  if (!Array.isArray(value) || value.some(x=>x?.type==='tool_result'||x?.functionResponse)) return ''
+  const valid = x => x && !x.synthetic && !x.ignored && !x.thought &&
+    (x.type==='text' || kind==='codex' && x.type==='Text' || kind==='gemini' && !x.type)
+  return value.filter(valid).map(x=>stringPart(x.text)).filter(Boolean).join('\n')
+}
+
+function rescueText(row, source, document) {
+  if (!row || typeof row!=='object' || Array.isArray(row)) return null
+  const request = text => ({role:'request',text})
+  const reply = text => ({role:'reply',text})
+  if (source==='Codex') {
+    if (row.type!=='event_msg') return null
+    const p=row.payload
+    if (p?.type==='user_message') return request(stringPart(p.message))
+    if (p?.type==='agent_message' && (!p.phase||p.phase==='final_answer')) return reply(stringPart(p.message))
+    if (p?.type!=='item_completed') return null
+    const item=p.item
+    if (item?.type==='UserMessage') return request(contentText(item.content,'codex'))
+    if (item?.type==='AgentMessage' && (!item.phase||item.phase==='final_answer'))
+      return reply(contentText(item.content,'codex'))
+  }
+  if (source==='Claude Code') {
+    if (row.isMeta || row.isSidechain || row.isCompactSummary || row.isApiErrorMessage || row.toolUseResult) return null
+    const m=row.message
+    if (row.type==='user' && m?.role==='user') return request(contentText(m.content,'claude'))
+    if (row.type==='assistant' && m?.role==='assistant') return reply(contentText(m.content,'claude'))
+  }
+  if (source==='Gemini CLI') {
+    if (row.type==='user') return request(contentText(row.content,'gemini'))
+    if (row.type==='gemini') return reply(contentText(row.content,'gemini'))
+  }
+  if (source==='OpenCode' && document) {
+    const type=row.info?.role || row.type || row.role
+    if (type==='user') return request(stringPart(row.text)||contentText(row.parts || row.content,'opencode'))
+    if (type==='assistant') return reply(contentText(row.parts || row.content,'opencode'))
+  }
+  return null
+}
+
+function rowClient(row) {
+  if (!row || typeof row!=='object') return ''
+  if (['session_meta','turn_context','event_msg','response_item','token_usage_record','compacted'].includes(row.type))
+    return 'Codex'
+  if (row.message && ['user','assistant'].includes(row.type)) return 'Claude Code'
+  if (row.type==='gemini' || row.projectHash) return 'Gemini CLI'
+  return ''
+}
+
+function knownRow(row,source) {
+  if (!row || typeof row!=='object') return false
+  if (source==='Codex') return ['session_meta','turn_context','event_msg','response_item',
+    'token_usage_record','compacted','world_state'].includes(row.type)
+  if (source==='Claude Code') return ['user','assistant','system','progress','file-history-snapshot',
+    'queue-operation','last-prompt','custom-title','cost-state','tools-used'].includes(row.type) ||
+    typeof row.type==='string' && row.type.startsWith('api-request')
+  if (source==='Gemini CLI') return row.projectHash || row.$patch || row.$rewindTo ||
+    ['user','gemini','info','error','warning'].includes(row.type)
+  return source==='OpenCode' && ['user','assistant','idle','system','status'].includes(row.type||row.info?.role||row.role)
+}
+
+function messageStore() {
+  const first=[], tail=[]
+  let start=0, firstBytes=0, tailBytes=0, full=false
+  function insert(message,bytes) {
+    if (!full && first.length<rescueLimits.first && firstBytes+bytes<=rescueLimits.firstBytes) {
+      first.push(message)
+      firstBytes+=bytes
+      return
+    }
+    full=true
+    while (tail.length>start && (tail.length-start>=rescueLimits.last || tailBytes+bytes>rescueLimits.lastBytes)) {
+      tailBytes-=tail[start].bytes
+      tail[start++]=null
+    }
+    if (start>=4096) { tail.splice(0,start); start=0 }
+    tail.push({bytes,message})
+    tailBytes+=bytes
+  }
+  return { insert, get:()=>first.concat(tail.slice(start).map(x=>x.message)) }
+}
+
+function rescueCollector(format,compression) {
+  const store=messageStore()
+  // A byte per physical record bounds the chart memory. The published
+  // positions of problem rows are a separate, short sample.
+  const flags=new Uint8Array(rescueLimits.records)
+  const counts={request:0,reply:0,filtered:0,unknown:0,blank:0,nul:0,encoding:0,malformed:0,oversize:0,longText:0}
+  const examples=[]
+  const log={format,compression,source:'',bytes:0,records:0,counts,examples}
+  function source(name) {
+    if (!name) return
+    if (log.source && log.source!==name) throw new Error('mixedLog')
+    log.source=name
+  }
+  function record(row,fault,offset,length) {
+    const at=++log.records
+    if (at>rescueLimits.records) throw new Error('rescueLimit')
+    const mark=type=>{
+      counts[type]++
+      if (type==='request'||type==='reply') flags[at-1]=1
+      else if (!['blank','filtered','unknown'].includes(type)) flags[at-1]=2
+      // Keep the first examples per type. Samples contain no record text.
+      if (counts[type]<=12 && !['blank','filtered','request','reply'].includes(type))
+        examples.push({at,type,offset,length})
+    }
+    if (fault) return mark(fault)
+    source(rowClient(row))
+    const item=rescueText(row,log.source,format==='document')
+    if (!item?.text.trim() || /^\s*<(?:session_context|environment_context|turn_aborted|system-reminder|local-command-(?:stdout|stderr|caveat)|command-name|task-notification)(?:\s|>)/.test(item.text))
+      return mark(knownRow(row,log.source)?'filtered':'unknown')
+    if (item.text.length>rescueLimits.message || /[\ud800-\udfff]/u.test(item.text)) return mark('longText')
+    const bytes=rescueEncoder.encode(item.text).length
+    if (bytes>rescueLimits.message) return mark('longText')
+    mark(item.role)
+    store.insert({at,role:item.role,text:item.text},bytes)
+  }
+  function finish(bytes) {
+    log.bytes=bytes
+    log.messages=store.get()
+    log.omitted=counts.request+counts.reply-log.messages.length
+    if (!log.source) throw new Error('rescueFormat')
+    const n=Math.min(120,log.records)
+    log.bins=Array(n).fill(0)
+    for (let i=0;i<log.records;i++) {
+      const j=Math.floor(i*n/log.records)
+      log.bins[j]=Math.max(log.bins[j],flags[i])
+    }
+    return log
+  }
+  return {record,source,finish}
+}
+
+// Split bytes on LF before decoding. UTF-8 failures stay local to one
+// physical row. An oversize row is consumed until the next delimiter, so
+// a valid-looking suffix can never be mistaken for an independent message.
+function makeRescueReader(compression='plain') {
+  const collector=rescueCollector('lines',compression)
+  const decode=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+  const max=rescueLimits.inputRow
+  let pending=new Uint8Array(8192), length=0, offset=0, bytes=0, finished=false
+  function append(chunk,start,end) {
+    const next=length+end-start
+    if (next<=max) {
+      if (next>pending.length) {
+        const expanded=new Uint8Array(Math.min(max,Math.max(next,2*pending.length)))
+        expanded.set(pending.subarray(0,length))
+        pending=expanded
+      }
+      pending.set(chunk.subarray(start,end),length)
+    }
+    length=next
+  }
+  function line(data,withLF) {
+    const count=length+(withLF?1:0)
+    let raw, fault='', row
+    if (length>max) fault='oversize'
+    else if (data.includes(0)) fault='nul'
+    else {
+      try { raw=decode.decode(data) } catch { fault='encoding' }
+      if (!fault) {
+        if (!offset && raw.startsWith('\ufeff')) raw=raw.slice(1)
+        if (!raw.trim()) fault='blank'
+        else { try { row=JSON.parse(raw) } catch { fault='malformed' } }
+      }
+    }
+    collector.record(row,fault,offset,count)
+    length=0
+    offset+=count
+  }
+  function push(chunk) {
+    if (finished || !(chunk instanceof Uint8Array)) throw new Error('invalidFile')
+    if ((bytes+=chunk.byteLength)>rescueLimits.stream) throw new Error('rescueLimit')
+    let start=0
+    while (start<chunk.length) {
+      const end=chunk.indexOf(10,start)
+      if (end<0) { append(chunk,start,chunk.length); break }
+      if (!length) {
+        length=end-start
+        line(chunk.subarray(start,end),true)
+      } else {
+        append(chunk,start,end)
+        line(pending.subarray(0,length),true)
+      }
+      start=end+1
+    }
+  }
+  function finish() {
+    if (finished) throw new Error('invalidFile')
+    finished=true
+    if (length) line(pending.subarray(0,length),false)
+    if (offset!==bytes) throw new Error('invalidFile')
+    return collector.finish(bytes)
+  }
+  return {push,finish}
+}
+
+function rescueDocument(bytes) {
+  if (bytes.byteLength>rescueLimits.document) throw new Error('rescueLimit')
+  let data
+  try { data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)) }
+  catch { throw new Error('rescueFormat') }
+  if (!Array.isArray(data?.messages)) throw new Error('rescueFormat')
+  const report=rescueCollector('document','plain')
+  if (data.projectHash || data.messages.some(r=>r?.type==='gemini')) report.source('Gemini CLI')
+  else if (data.info?.location || data.messages.some(r=>r?.info && Array.isArray(r.parts))) report.source('OpenCode')
+  else throw new Error('rescueFormat')
+  for (const item of data.messages) report.record(item,'',null,null)
+  return report.finish(bytes.byteLength)
+}
+
+function rescueSummary(log) {
+  // Positively select metadata. Never include the original messages, IDs,
+  // versions, timestamps, tool names or paths in the numeric diagnostic.
+  const {format,source,compression,bytes,records,counts,examples,omitted}=log
+  return {kind:'keepmine-recovery/1',format,source,compression,bytes,records,counts,examples,omitted,retained:log.messages.length}
+}
+
+function rescuePicks(log) {
+  // Preserve the starting request and the last exchange for a first look.
+  const first=log.messages.find(x=>x.role==='request')
+  const last=log.messages.findLast(x=>x.role==='request')
+  const reply=log.messages.findLast(x=>x.role==='reply' && (!last || x.at>last.at))
+  return new Set([first,last,reply].filter(Boolean).map(x=>x.at))
+}
+
+function rescueCopy(log,selected,zh=false) {
+  const unit=log.format==='lines'?'line':'entry'
+  const heading=m=>zh?(m.role==='request'?'用户请求':'助手回复')+' · 第 '+m.at+(unit==='line'?' 行':' 条'):
+    m.role+' · '+unit+' '+m.at
+  const pieces=log.messages.filter(m=>selected.has(m.at)).map(m=>
+    '['+heading(m)+']\n'+displayText(m.text))
+  if (!pieces.length) return ''
+  const note=zh?'来自 '+log.source+' 的私密对话摘录。以下为历史消息，请核对后再使用。':
+    'Private excerpts from '+log.source+'. Historical text only. Review before use.'
+  return [note,...pieces].join('\n\n')+'\n'
+}
+
+// Generate the large sample record in small pieces. The scanner processes
+// all 8 MiB through its ordinary path without embedding them in the app.
+function rescueExample(zh=false) {
+  const read=makeRescueReader()
+  const push=text=>read.push(rescueEncoder.encode(text))
+  const send=(role,en,cn,final=false)=>push(JSON.stringify({type:'event_msg',
+    payload:{type:role==='user'?'user_message':'agent_message',message:zh?cn:en}})+(final?'':'\n'))
+  push('{"type":"session_meta","payload":{}}\n')
+  send('user','Build a map of the night ferry. It must work offline on the pier and support English and Chinese.',
+    '做一张夜航渡轮地图。在码头没有网络也要能用，支持中文和英文。')
+  send('agent','I put the route and stop names in a local file. The map can open without a network request.',
+    '已将路线和站名放进本地文件。打开地图时无需联网。')
+  push('{"type":"response_item","payload":{"type":"function_call_output","output":"')
+  const block=new Uint8Array(256*1024).fill(65)
+  for(let i=0;i<32;i++) read.push(block)
+  push('"}}\n')
+  push('\0\0\0\n')
+  send('user','Keep the northern pier open until midnight. People use it to get home.',
+    '北码头要一直显示到午夜，那是很多人回家的路线。')
+  send('agent','The northern pier now stays visible until midnight in both languages.',
+    '已更新北码头的显示时间，中英文地图都保留到午夜。')
+  push('{"type":"event_msg","payload":\n')
+  push('{"type":"new_format","data":123}\n')
+  send('user','The route is right. What should we check before launch?',
+    '航线已经对了。上线之前还需要验证什么？')
+  send('agent','Check the midnight boundary in airplane mode. Switch languages at 23:59 and again at 00:00.',
+    '用飞行模式测试跨午夜的情况。分别在 23:59 和 00:00 切换一次语言。',true)
+  return read.finish()
+}
+
 // web/coast
 // The demo is drawn from the two scene.json strings produced by planTurn.
 // This painter only ever sees the built-in example, never a user's program.
@@ -2927,7 +3318,8 @@ function renderDemo() {
       (demo.undone ? button('back',icon('reset'),'square',aria(L('Compare again','重新对比'))) : '') +
       '</div></div></div></div></section>' +
     '<div class="under"><span>' + icon('shield',17) + L('Local processing. Your files stay on this device.','仅在本机处理，文件不会上传。') +
-    '</span><div class="under-actions">'+button('usage',icon('meter',15)+L('Inspect tokens','分析用量'),'text-btn')+
+    '</span><div class="under-actions">'+button('rescue',icon('history',15)+L('Recover chat','找回对话'),'text-btn')+
+    button('usage',icon('meter',15)+L('Inspect tokens','分析用量'),'text-btn')+
     (demo.conflict || demo.undone || !scene ?
       button('inspect',L('Inspect these edits','逐行审阅这次改动') + icon('arrow',15),'text-btn') :
       button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn')) + '</div></div>' +
@@ -3171,7 +3563,7 @@ function chooseTurn(group,index,file=0) {
 }
 
 document.addEventListener('keydown',event=>{
-  if (!review || meter || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
+  if (!review || meter || reading || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
   if (!modal.open) {
     if (event.key==='/' && !event.target.closest('input,textarea,select,[contenteditable]')) {
       event.preventDefault()
@@ -3572,6 +3964,336 @@ document.addEventListener('keydown',event=>{
   document.querySelector('.meter-row[aria-pressed=true]')?.focus()
 })
 
+// web/rescue
+// Reading copy, separate from recovery patches and usage data. The only
+// exports are a private text selection and a counts-only inspection report.
+let reading = null
+const readPageSize=60
+function readableSize(n) {
+  const unit=n>=1024**3?3:n>=1024**2?2:n>=1024?1:0
+  return fmtCount(n/1024**unit)+' '+['B','KiB','MiB','GiB'][unit]
+}
+function rescuePosition(at) {
+  const doc=reading.profile.format==='document'
+  return L(doc?'Entry ':'Line ','第 ')+fmtCount(at)+L('',doc?' 条':' 行')
+}
+function rescueRole(role) { return role==='request'?L('Request','用户请求'):L('Reply','助手回复') }
+function rescueLabel(type) {
+  return {
+    request:L('Requests','用户请求'), reply:L('Replies','助手回复'), unknown:L('Unrecognized JSON','未知格式的有效 JSON'),
+    filtered:L('Other records','其他记录'), blank:L('Blank lines','空行'), nul:L('Contains NUL bytes','含空字节'),
+    encoding:L('Invalid UTF-8','UTF-8 解码失败'), malformed:L('Malformed JSON','JSON 格式损坏'),
+    oversize:L('Line over 4 MiB','单行超过 4 MiB'),longText:L('Text too long or invalid','文本过长或编码异常')
+  }[type]
+}
+function rescueProblems(counts) {
+  return counts.nul+counts.encoding+counts.malformed+counts.oversize+counts.longText
+}
+function startReading(profile,example=false) {
+  if (!profile) { profile=rescueExample(zh); example=true }
+  if (modal.open) modal.close()
+  stopMotion()
+  reading={profile,example,selected:rescuePicks(profile),query:'',filter:'all',active:profile.messages[0]?.at}
+  renderShell()
+  renderReading()
+  window.scrollTo(0,0)
+}
+function recordStrip(profile) {
+  const segments=profile.bins.map(flag=>['other','saved','damage'][flag])
+  return '<div class="reading-strip" aria-hidden="true">'+segments.map(x=>'<i class="'+x+'"></i>').join('')+'</div>'
+}
+function renderReading() {
+  const r=reading, p=r.profile, c=p.counts, n=p.messages.length
+  const label=L('Search retained text','搜索保留的文字')
+  const total=quantity(p.records,p.format==='lines'?'line':'entry',p.format==='lines'?'lines':'entries',
+    p.format==='lines'?'行':'条记录')
+  const problems=rescueProblems(c)
+  const limitNote=p.omitted?'<p class="caution">'+quantity(p.omitted,'message outside the reading limit',
+    'messages outside the reading limit','条消息超出保留上限')+L('. Showing the beginning and the most recent messages.',
+    '。当前只保留开头和最近的消息。')+'</p>':''
+  main.innerHTML='<section class="rescue"><div class="desk-head"><div><div class="eyebrow">'+esc(p.source)+
+    ' · '+(r.example?L('Synthetic example','模拟示例'):L('Local copy','本地副本'))+
+    '</div><h1>'+L('Recover a conversation','找回对话')+'</h1></div><div class="tool-row">'+
+    (!r.example?button('rescueDemo',L('Try example','查看示例'),'text-btn'):'')+
+    button('readHelp',icon('help',16)+L('Formats','格式说明'),'text-btn')+
+    button('rescueFile',icon('open',17)+L('Open log','打开日志'),'btn black')+
+    '<input hidden type="file" id="rescue-input" accept=".jsonl,.json,.gz,.zst,.zstd"></div></div>'+
+    '<p class="reading-intro">'+L('Drop a local log here. Find the original request and take selected messages into your next session.',
+      '将本地日志拖到这里。找回最初的要求，选出想带到下一次会话的文字。')+'</p>'+
+    '<div id="read-progress" hidden role="status"></div><p id="read-error" class="caution" role="alert" hidden></p>'+
+    '<section class="reading-recap"><div class="recap-line"><h2>'+quantity(n,'message retained','messages retained','条消息已保留')+
+    '</h2><span>'+readableSize(p.bytes)+(p.compression!=='plain'?L(' decoded',' 解压后'):'')+' · '+total+'</span>'+
+    button('diagnosis',L('Inspect records','核对记录')+icon('arrow',14),'text-btn')+'</div>'+recordStrip(p)+
+    '<div class="read-key"><span><i class="saved"></i>'+quantity(c.request,'request','requests','条请求')+' · '+
+    quantity(c.reply,'reply','replies','条回复')+'</span><span><i class="damage"></i>'+
+    quantity(problems,'damaged or oversized','damaged or oversized','条损坏或超限')+'</span><span><i class="other"></i>'+
+    quantity(c.filtered+c.unknown+c.blank,'other record','other records','条其他记录')+'</span></div>'+
+    limitNote+'</section><div class="reading-panel"><aside class="reading-index"><div class="read-search">'+icon('search',16)+
+    '<input id="read-query" type="search" autocomplete="off" spellcheck="false" maxlength="150" placeholder="'+label+
+    '" aria-label="'+label+'" value="'+esc(r.query)+'"></div><div class="read-filters">'+
+    [['all',L('All','全部')],['request',L('Requests','请求')],['selected',L('Selected','已选')]].map(([id,name])=>
+      button('readFilter',name,'','data-filter="'+id+'" aria-pressed="'+(r.filter===id)+'"')).join('')+
+    '<span id="read-hits" role="status"></span></div><div id="read-messages"></div></aside>'+
+    '<div class="reading-message" id="read-active"></div><div class="read-bottom" id="read-bottom"></div></div>'+
+    '<div class="under"><span>'+icon('shield',16)+L('Only the text you choose is exported. Keep it private. The original file is untouched.',
+      '只导出你选择的文字，请妥善保管。原文件保持不变。')+'</span>'+
+    button('readHelp',L('What can be recovered?','能找回哪些内容？')+icon('arrow',14),'text-btn')+'</div></section>'
+  el('read-query').addEventListener('input',event=>{r.query=event.target.value;refreshReading(true)})
+  refreshReading()
+}
+function refreshReading(reset=false) {
+  const r=reading
+  const term=r.query.trim().toLowerCase()
+  const matches=r.profile.messages.filter(m=>
+    (r.filter==='all'||m.role===r.filter||r.filter==='selected'&&r.selected.has(m.at)) &&
+    (!term || m.text.toLowerCase().includes(term)))
+  if (reset || !matches.some(m=>m.at===r.active)) r.active=matches[0]?.at
+  r.matches=matches
+  const index=matches.findIndex(m=>m.at===r.active)
+  const page=Math.max(0,Math.floor(index/readPageSize)),pages=Math.ceil(matches.length/readPageSize)
+  const start=page*readPageSize
+  el('read-hits').textContent=fmtCount(matches.length)
+  for (const b of document.querySelectorAll('[data-act="readFilter"]')) b.setAttribute('aria-pressed',b.dataset.filter===r.filter)
+  const list=el('read-messages')
+  const oldScroll=reset || page!==r.page?0:list.querySelector('.read-list')?.scrollTop||0
+  r.page=page
+  list.innerHTML='<div class="read-list">'+matches.slice(start,start+readPageSize).map(m=>{
+    const active=m.at===r.active, keep=r.selected.has(m.at)
+    const snippet=displayText(m.text.slice(0,180)).trim()
+    return button('viewMessage','<span class="read-meta">'+rescueRole(m.role)+' · '+rescuePosition(m.at)+
+      (keep?'<span class="picked">'+icon('check',14)+L('Selected','已选')+'</span>':'')+'</span>'+
+      '<bdi dir="auto">'+esc(snippet)+'</bdi>','read-row','data-at="'+m.at+'" aria-pressed="'+active+'"')
+  }).join('')+'</div>'+(pages>1?'<div class="read-pages">'+
+    button('readPage',L('Previous','上一页'),'text-btn','data-page="'+(page-1)+'" '+(!page?'disabled':''))+
+    '<span>'+(page+1)+' / '+pages+'</span>'+
+    button('readPage',L('Next','下一页'),'text-btn','data-page="'+(page+1)+'" '+(page+1>=pages?'disabled':''))+'</div>':'')
+  const viewport=list.querySelector('.read-list')
+  viewport.scrollTop=oldScroll
+  const active=list.querySelector('[aria-pressed=true]')
+  if (active) {
+    const a=active.getBoundingClientRect(), b=viewport.getBoundingClientRect()
+    if (a.top<b.top) viewport.scrollTop-=b.top-a.top
+    else if (a.bottom>b.bottom) viewport.scrollTop+=a.bottom-b.bottom
+  }
+  const m=matches[index]
+  if (!m) el('read-active').innerHTML='<p class="empty">'+
+    (r.profile.messages.length?L('No matching text. Try another search or filter.','没有匹配的内容。请更换搜索词或筛选条件。'):
+      L('No supported messages were found. Inspect the records to see what was skipped.','没有找到可读的对话消息。可以查看跳过了哪些记录。'))+'</p>'
+  else {
+    const keep=r.selected.has(m.at)
+    el('read-active').innerHTML='<div class="read-head"><h2>'+rescueRole(m.role)+' <small>· '+rescuePosition(m.at)+'</small></h2>'+
+      button('readToggle','<span class="box">'+(keep?icon('check',12):'')+'</span>'+
+        (keep?L('Selected','已选中'):L('Select','选中')),'text-btn '+(keep?'on':''),'aria-pressed="'+keep+'"')+'</div>'+
+      '<pre dir="auto" id="read-body" tabindex="0"></pre><div class="read-tail">'+
+      button('readStep',L('Previous','上一条'),'text-btn','data-step="-1" '+(index<1?'disabled':''))+
+      '<span>'+(index+1)+' / '+matches.length+'</span>'+
+      button('readStep',L('Next','下一条'),'text-btn','data-step="1" '+(index+1>=matches.length?'disabled':''))+
+      button('readCopy',icon('copy',14)+L('Copy text','复制这条'),'text-btn')+'</div>'
+    const body=el('read-body'), text=displayText(m.text)
+    // Keep the preview inert. Highlight only a literal match in displayed text.
+    const at=term?text.toLowerCase().indexOf(term):-1
+    if (at>=0 && text.slice(at,at+term.length).toLowerCase()===term) {
+      const match=document.createElement('mark')
+      match.textContent=text.slice(at,at+term.length)
+      body.append(text.slice(0,at),match,text.slice(at+term.length))
+      body.scrollTop=Math.max(0,match.offsetTop-body.offsetTop-30)
+    } else body.textContent=text
+  }
+  const visible=matches.filter(m=>r.selected.has(m.at)).length
+  const outside=r.selected.size-visible, narrowed=r.filter!=='all'||!!term
+  const all=visible===matches.length
+  const selection=all?(narrowed?L('Deselect matches','取消选中匹配项'):L('Clear selection','清空选择')):
+    narrowed?L('Select matches','选中匹配项'):L('Select all retained','选中全部保留项')
+  el('read-bottom').innerHTML='<div><b>'+quantity(r.selected.size,'message selected','messages selected','条消息已选')+'</b>'+
+    '<span>'+(outside?quantity(outside,'selected message outside filter','selected messages outside filter','条已选消息不在筛选范围内'):
+    L('Start with the first request and the latest exchange.','默认选择最初需求和最后一轮问答。'))+'</span></div>'+
+    '<div class="tool-row">'+button('readSelect',selection,'text-btn',matches.length?'':'disabled')+
+    button('reviewText',icon('download',16)+L('Review text','预览导出'),'btn orange',r.selected.size?'':'disabled')+'</div>'
+}
+function readDiagnosis() {
+  const p=reading.profile
+  const rows=Object.entries(p.counts).filter(([,n])=>n).map(([key,n])=>'<div><dt>'+esc(rescueLabel(key))+
+    '</dt><dd>'+fmtCount(n)+'</dd></div>').join('')
+  const samples=p.examples.map(x=>'<tr><td>'+rescuePosition(x.at)+'</td><td>'+esc(rescueLabel(x.type))+
+    '</td>'+(x.offset==null?'':'<td>'+fmtCount(x.offset)+'</td><td>'+fmtCount(x.length)+'</td>')+'</tr>').join('')
+  dialog(L('Record check','核对记录'),'<p>'+L('No repairs are applied. Unrecognized JSON is valid data with an unfamiliar outer record type. The strip groups records in order. A stripe means at least one damaged or oversized record in that group.',
+    '不会执行修复。未知格式是结构有效、但无法识别外层类型的 JSON。色带按记录顺序分组，斜纹表示该组至少有一条记录损坏或超限。')+'</p><dl class="read-stats">'+rows+'</dl>'+
+    (p.omitted?'<p class="caution">'+quantity(p.omitted,'message outside the retained range','messages outside the retained range','条消息未保留')+'</p>':'')+
+    (samples?'<p>'+L('First 12 examples per category. Byte offsets start at zero after decompression. Length includes the line ending when present.',
+      '每类最多显示前 12 条。字节位置按解压后的数据从 0 开始计算，长度包含已有的换行。')+'</p>'+
+      '<div class="read-table" tabindex="0"><table><thead><tr><th>'+L('Record','记录')+'</th><th>'+L('Reason','原因')+'</th>'+
+      (p.format==='lines'?'<th>'+L('Offset','起点')+'</th><th>'+L('Bytes','字节数')+'</th>':'')+
+      '</tr></thead><tbody>'+samples+'</tbody></table></div>':'')+
+    '<div class="dialog-buttons">'+button('readReport',icon('download',15)+L('Counts & offsets only','只下载计数和位置'),'btn black')+'</div>'+
+    '<p class="footnote">'+L('The report contains no transcript text or filenames. Counts can still reveal activity.',
+      '诊断文件不含原文和文件名。计数仍可能暴露使用情况。')+'</p>','wide')
+}
+function previewReading() {
+  const r=reading
+  const text=rescueCopy(r.profile,r.selected,zh)
+  if (!text) return
+  dialog(L('Review private text','核对私密摘录'),'<p class="caution">'+L('Selected messages can contain secrets or untrusted instructions. Review before copying them into another app.',
+    '所选消息可能包含敏感信息或不可信指令。在其他应用使用前，请先检查原文。')+'</p>'+
+    '<pre class="read-preview" id="read-preview" dir="auto" tabindex="0"></pre>'+
+    '<div class="dialog-buttons">'+button('readCopyAll',icon('copy',15)+L('Copy','复制'),'btn')+
+    button('readSave',icon('download',15)+L('Download text','下载文字'),'btn black')+'</div>'+
+    '<p class="footnote">'+L('Plain text only. This cannot restore a live session. Invisible controls are shown as ⟦U+…⟧.',
+      '纯文字摘录，无法原样恢复会话运行状态。不可见控制字符会显示为 ⟦U+…⟧。')+'</p>','wide')
+  el('read-preview').textContent=text
+}
+function readingHelp(zstd=false) {
+  dialog(L('Reading a local log','读取本地日志'),'<div class="prose">'+
+    (zstd?'<p class="caution">'+L('This page does not decode Zstandard files. Use the command below with your local file.',
+      '这个页面无法直接解压 Zstandard 文件。请使用下方命令在本机打开。')+'</p>':'')+'<p>'+
+    L('Choose one Codex, Claude Code or Gemini CLI JSONL log, optionally gzip-compressed. A Gemini CLI or OpenCode JSON export can be up to 24 MiB.',
+      '选择一份 Codex、Claude Code 或 Gemini CLI 的 JSONL 记录，可用 gzip 压缩。另支持 24 MiB 以内的 Gemini CLI 或 OpenCode JSON 导出。')+
+    '</p><p>'+L('For .jsonl.zst use Node.js 24 and npm. Replace the path in this command. The first run downloads KeepMine from GitHub.',
+      '读取 .jsonl.zst 请用 Node.js 24 和 npm。请替换下方文件路径。首次运行将从 GitHub 下载程序。')+'</p>'+
+    codeBox(COMMAND+' --rescue --session ./session.jsonl.zst')+
+    '<p>'+L('Up to 32 GiB and one million JSONL lines. Lines over 4 MiB and messages over 256 KiB are excluded. Retains up to 64 opening messages (1 MiB) and 4,096 recent messages (7 MiB).',
+      'JSONL 上限为 32 GiB、100 万行。跳过大于 4 MiB 的行和大于 256 KiB 的消息。保留开头最多 64 条（1 MiB）及最近最多 4,096 条（7 MiB）。')+
+    '</p><p>'+L('Only recognizable request and reply text is extracted. Log order can include abandoned branches. Tool payloads, hidden fields, project files and attachments are excluded. Missing data cannot be recovered.',
+      '只提取可识别的请求与回复文字。按记录顺序呈现，可能包含旧分支。忽略工具载荷、隐藏字段、项目文件和附件。已丢失的内容无法找回。')+'</p></div>')
+}
+
+// A conversation can reveal more than file edits. Switch only after a
+// deliberate click. Retain the File only on this temporary button.
+function offerReading(file,detail) {
+  dialog(L('Read the conversation?','改为找回对话？'),'<p>'+detail+'</p><p>'+
+    L('The reader can show request and reply text. It will not read your project or generate a patch. Keep the screen private.',
+      '继续后会显示可识别的请求和回复。不会读取项目或生成补丁，请留意屏幕隐私。')+'</p>'+
+    '<div class="dialog-buttons">'+button('open',L('Choose another','换个文件'),'btn')+
+    button('readInstead',L('Read messages','读取消息'),'btn black','id="read-instead"')+'</div>')
+  el('read-instead').fileToRead=file
+}
+async function readBrowserLog(file) {
+  if (!file || !reading || busy) return
+  if (/\.zst(d)?$/i.test(file.name)) return readingHelp(true)
+  const r=reading, error=el('read-error'), progress=el('read-progress')
+  error.hidden=true
+  progress.innerHTML='<span id="read-meter"></span>'+
+    button('readCancel',L('Cancel','取消'),'text-btn')
+  progress.hidden=false
+  busy=true
+  r.cancel=false
+  let input,done=0,last=0
+  const zipped=/\.gz$/i.test(file.name)
+  function update() {
+    el('read-meter').textContent=L('Reading locally','本地读取中')+' · '+readableSize(done)+
+      (zipped?L(' decoded',' 已解压'):' / '+readableSize(file.size))
+  }
+  function check() {
+    if (r.cancel || r!==reading) throw new Error('cancelled')
+  }
+  try {
+    update()
+    if (file.size>rescueLimits.stream) throw new Error('rescueLimit')
+    let profile
+    if (/\.json$/i.test(file.name)) {
+      if (file.size>rescueLimits.document) throw new Error('rescueLimit')
+      const data=await file.arrayBuffer()
+      check()
+      if (data.byteLength!==file.size) throw new Error('rescueChanged')
+      profile=rescueDocument(new Uint8Array(data))
+    } else {
+      const reader=makeRescueReader(zipped?'gzip':'plain')
+      if (zipped) {
+        if (!globalThis.DecompressionStream) throw new Error('rescueCompression')
+        input=file.stream().pipeThrough(new DecompressionStream('gzip')).getReader()
+      }
+      while (input || done<file.size) {
+        check()
+        const next=input ? await input.read() : {value:new Uint8Array(await file.slice(done,done+1024*1024).arrayBuffer())}
+        if (next.done) break
+        if (!next.value.byteLength && !input) throw new Error('rescueChanged')
+        reader.push(next.value)
+        done+=next.value.byteLength
+        if (performance.now()-last>70) {
+          update()
+          last=performance.now()
+          await new Promise(resolve=>setTimeout(resolve,0))
+        }
+      }
+      check()
+      profile=reader.finish()
+    }
+    if (r===reading && !r.cancel) startReading(profile)
+  } catch(e) {
+    if (e.message==='cancelled') return notice(L('Canceled. Previous messages are still open.','已取消，保留原来的消息。'))
+    const reasons={
+      rescueLimit:L('File exceeds the reading limits. See Formats.','超出读取上限，详见格式说明。'),
+      rescueFormat:L('No supported session format detected. Try a JSONL log or a supported JSON export.','未识别会话格式，请尝试 JSONL 日志或支持的 JSON 导出。'),
+      rescueCompression:L('The browser cannot read this compressed file. Check a separate copy.','当前浏览器无法解压这个文件，请核对副本。'),
+      mixedLog:why('mixedLog')
+    }
+    error.textContent=(Object.hasOwn(reasons,e.message)?reasons[e.message]:
+      zipped?reasons.rescueCompression:why('invalidFile'))+L(' The previous view is unchanged.',' 已保留原来的视图。')
+    error.hidden=false
+  } finally {
+    if (input) { try { await input.cancel() } catch {} }
+    busy=false
+    progress.hidden=true
+    r.cancel=false
+  }
+}
+function readingAction(key,data,b) {
+  const r=reading
+  const current=r.profile.messages.find(x=>x.at===r.active)
+  switch(key) {
+    case 'readBack':
+      reading=null
+      renderShell()
+      if (review) renderReview()
+      else renderDemo()
+      window.scrollTo(0,0)
+      return
+    case 'rescueDemo': return startReading()
+    case 'readHelp': return readingHelp()
+    case 'rescueFile': return el('rescue-input').click()
+    case 'readCancel': r.cancel=true; return
+    case 'diagnosis': return readDiagnosis()
+    case 'readReport':
+      return download(new Blob([JSON.stringify({...rescueSummary(r.profile),example:r.example},null,2)+'\n'],
+        {type:'application/json'}),'keepmine-records.json')
+    case 'readCopy': return copyText(displayText(current.text),b)
+    case 'readCopyAll': return copyText(el('read-preview').textContent,b)
+    case 'readSave': return download(new Blob([el('read-preview').textContent],
+        {type:'text/plain;charset=utf-8'}),'keepmine-private.txt')
+    case 'reviewText': return previewReading()
+    case 'readFilter': r.filter=data.filter; return refreshReading(true)
+    case 'readSelect': {
+      const clear=r.matches.every(m=>r.selected.has(m.at))
+      for (const m of r.matches) {
+        if (clear) r.selected.delete(m.at)
+        else r.selected.add(m.at)
+      }
+      break
+    }
+    case 'viewMessage': r.active=+data.at; break
+    case 'readPage': r.active=r.matches[+data.page*readPageSize]?.at; break
+    case 'readStep': r.active=r.matches[r.matches.indexOf(current)+Number(data.step)]?.at; break
+    case 'readToggle':
+      if (r.selected.has(r.active)) r.selected.delete(r.active)
+      else r.selected.add(r.active)
+      break
+    default: return
+  }
+  refreshReading()
+  if (key==='viewMessage'||key==='readPage') el('read-messages').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+  else (document.querySelector('[data-act="'+key+'"]'+(key==='readStep'?'[data-step="'+data.step+'"]':'')))?.focus({preventScroll:true})
+}
+document.addEventListener('keydown',e=>{
+  if (!reading || busy || modal.open || e.isComposing || e.altKey || e.metaKey || e.ctrlKey ||
+      !e.target.closest('.read-row')) return
+  const n=reading.matches.length-1, index=reading.matches.findIndex(m=>m.at===reading.active)
+  const to={ArrowDown:index+1,ArrowUp:index-1,Home:0,End:n,PageDown:index+readPageSize,PageUp:index-readPageSize}
+  if (!Object.hasOwn(to,e.key)) return
+  e.preventDefault()
+  reading.active=reading.matches[Math.max(0,Math.min(n,to[e.key]))].at
+  refreshReading()
+  el('read-messages').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})
+})
+
 // web/ui
 const el = id => document.getElementById(id)
 const modal = el('modal')
@@ -3591,9 +4313,10 @@ function problem(text) {
 }
 function renderShell() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
-  document.title = L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
+  document.title = reading ? L('KeepMine — Recover a conversation','KeepMine — 找回对话') :
+    L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
   el('top').innerHTML = '<div class="nav"><div class="brand">' + MARK + 'KeepMine</div>' +
-    '<nav>' + (meter ? button('usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
+    '<nav>' + (meter||reading ? button(reading?'readBack':'usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
       review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
     button('lang',icon('language',17)+L('中文','EN'),'text-btn lang') +
     ext(REPO,icon('star',16) + '<span>' + L('Star on GitHub','GitHub 加星') + '</span>', 'btn star') + '</nav></div>'
@@ -3617,7 +4340,7 @@ function codeBox(code) {
 function importDialog(paste = false) {
   const pick = button('browse',icon('upload',28) + '<strong>' +
     L('Choose a session or drop it here','选择会话文件，或拖放到这里') + '</strong><span>.jsonl &nbsp; .json &nbsp; .diff &nbsp; .patch</span>',
-    'drop') + '<input type="file" id="log" accept=".txt,.json,.jsonl,.diff,.patch" hidden>'
+    'drop') + '<input type="file" id="log" accept=".txt,.json,.jsonl,.diff,.patch,.gz,.zst,.zstd" hidden>'
   const input = '<textarea id="paste" placeholder="' + L('Paste a unified diff or a session log…','粘贴 unified diff 或会话日志…') +
     '" autocomplete="off" autocapitalize="none" spellcheck="false" rows="8"></textarea>'
   dialog(L('Open a session','打开会话'),
@@ -3631,6 +4354,9 @@ function importDialog(paste = false) {
     button('three',icon('compare',18) + '<span><b>' + L('No log? Compare three versions', '没有日志？直接比较三个版本') +
       '</b><small>' + L('Before, after, and your current file', '修改前、修改后和你的当前文件') + '</small></span>' +
       icon('arrow',16),'three-link') +
+    button('rescue',icon('history',18)+'<span><b>'+L('Can’t reopen a chat?','原会话打不开？')+
+      '</b><small>'+L('Read messages from a large or damaged log','从过大或损坏的记录中找回对话')+'</small></span>'+
+      icon('arrow',16),'three-link')+
     '<details><summary>' + L('Where are my logs?','在哪里找到日志？') + '</summary><div class="hints">' +
     '<b>Codex</b><code>~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl</code>' +
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
@@ -3669,8 +4395,8 @@ function privacyDialog() {
     '日志、补丁和 ZIP 可能包含代码、路径或密钥。请妥善保管，敏感项目建议使用离线版和可信浏览器环境。') +
     '</p><p>' + L('Only recorded changes can be compared. Shell effects, remote workspaces, moves and unlogged writes may be missing. A text match cannot prove authorship or that a change still works.',
     '只能对比已记录的修改。终端命令、远程工作区、重命名和未记录的写入可能缺失。文本匹配无法证明作者身份或程序正确性。') +
-    '</p><p>' + L('UTF-8 only. Up to 512 MiB for JSONL, 64 MiB for JSON, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Review every export before use.',
-    '仅支持 UTF-8。JSONL 上限 512 MiB，JSON 上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。使用前请核对导出内容。') +
+    '</p><p>' + L('UTF-8 only. For file edits, up to 512 MiB for JSONL, 64 MiB for JSON, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Chat recovery reads up to 32 GiB of JSONL. Review every export before use.',
+    '仅支持 UTF-8。文件改动审阅的 JSONL 上限 512 MiB，JSON 上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。找回对话可读取 32 GiB 以内的 JSONL，使用前请核对导出内容。') +
     '</p></div>' + ext(REPO+'/releases/latest', icon('download')+L('Get the offline release','下载离线版'),'btn black'))
 }
 function cliDialog() {
@@ -3735,6 +4461,11 @@ function readSession(text, label = '') {
 }
 async function loadLog(file) {
   if (!file || busy) return
+  if (/\.zst(d)?$/i.test(file.name)) return readingHelp(true)
+  if (file.size<=rescueLimits.stream && (/\.gz$/i.test(file.name) ||
+      /\.jsonl$/i.test(file.name) && file.size>limits.jsonl))
+    return offerReading(file,L('Compressed logs and logs over 512 MiB cannot be used for patch review.',
+      '压缩日志和超过 512 MiB 的日志无法用于补丁审阅。'))
   busy = true
   const field = el('log')
   const drop = document.querySelector('.drop')
@@ -3753,14 +4484,23 @@ async function loadLog(file) {
         if (title) title.textContent = L('Reading locally','正在本地读取')+' '+Math.min(100,Math.round(100*(offset+chunk.byteLength)/file.size))+'%'
       }
       parser.push(decoder.decode())
-      getReview(parser.finish())
+      const session=parser.finish()
+      if (!session.turns.length && ['Codex','Claude Code','Gemini CLI'].includes(session.source))
+        return offerReading(file,L('This log has no supported completed file edits.','这份日志没有可供审阅的已完成文件改动。')+warnings(session))
+      getReview(session)
     } else {
       if (file.size > limits.log) throw new Error('logLimit')
       const bytes=await file.arrayBuffer()
       if (field && !field.isConnected) return
       readSession(new TextDecoder('utf-8', { fatal:true }).decode(bytes),file.name)
     }
-  } catch (e) { problem(why(e.message)) } finally {
+  } catch (e) {
+    if (field && !field.isConnected) return
+    if (/\.jsonl$/i.test(file.name) && file.size<=rescueLimits.stream && (e.message==='logLimit' || e instanceof TypeError))
+      return offerReading(file,L('The file could not be read for edit review. Try extracting readable messages from individual lines.',
+        '这份日志未能载入改动审阅。可以尝试逐行提取可读消息。'))
+    problem(why(e.message))
+  } finally {
     busy=false
     if (drop) drop.disabled=false
     if (title) title.textContent=initial
@@ -4013,10 +4753,17 @@ async function copyText(text,button) {
 }
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
-  if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (busy && key !== 'close' && key!=='readCancel') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (reading && !['lang','close','privacy','copyCode'].includes(key)) return readingAction(key,data,buttonEl)
   if (meter && !['lang','close','privacy','copyCode'].includes(key)) return meterAction(key,data)
   switch (key) {
     case 'usage': return showUsage()
+    case 'rescue': return startReading()
+    case 'readInstead': {
+      const file=buttonEl.fileToRead
+      startReading()
+      return readBrowserLog(file)
+    }
     case 'find': return findDialog()
     case 'fileHistory': return findDialog(review.plan.files[review.file].path)
     case 'rewrites': return openRewritesSample()
@@ -4041,6 +4788,7 @@ function dispatch(buttonEl) {
     case 'lang':
       zh = !zh; renderShell()
       if (meter) return renderUsage()
+      if (reading) return renderReading()
       return review ? renderReview(false) : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
@@ -4134,6 +4882,11 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('change', event => {
   const field = event.target
+  if (field.id==='rescue-input') {
+    readBrowserLog(field.files[0])
+    field.value=''
+    return
+  }
   if (field.id==='usage-input' || field.id==='usage-comparison') {
     loadUsage([...field.files],field.id==='usage-comparison')
     field.value=''
@@ -4159,6 +4912,8 @@ document.addEventListener('drop', e => {
   document.querySelector('.drop')?.classList.remove('dragging')
   if (!e.dataTransfer?.files.length || modal.open && !el('log')) return
   if (meter) return loadUsage([...e.dataTransfer.files],false)
+  if (reading) return e.dataTransfer.files.length===1?readBrowserLog(e.dataTransfer.files[0]):
+    notice(L('Choose one session file at a time.','请一次选择一个会话文件。'))
   if (review && !modal.open) return notice(L('Use Open session or Load project folder.', '请使用「切换会话」或「载入项目文件夹」。'))
   if (!modal.open) importDialog()
   loadLog(e.dataTransfer.files[0])
@@ -4177,7 +4932,8 @@ bootNode.remove()
 if (bootText !== 'null') {
   const boot = JSON.parse(bootText)
   bootText = ''
-  if (boot.profiles) showUsage(boot.profiles,boot.example)
+  if (boot.recovery) startReading(boot.recovery,boot.example)
+  else if (boot.profiles) showUsage(boot.profiles,boot.example)
   else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
@@ -4185,6 +4941,7 @@ else if (location.hash === '#workspace') openWorkspaceSample()
 else if (location.hash === '#nearby') nearbyExample(true)
 else if (location.hash === '#rewrites') openRewritesSample()
 else if (location.hash === '#usage') showUsage()
+else if (location.hash === '#rescue') startReading()
 else {
   renderDemo()
   if (location.hash === '#open') importDialog()

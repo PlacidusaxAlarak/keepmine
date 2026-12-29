@@ -8,6 +8,8 @@ KeepMine is built around that test. It reads recorded edits and the current file
 
 [Replay the three-repository example](https://placidusaxalarak.github.io/keepmine/#workspace) under one common parent, or [inspect the results on 131 real file histories](field.md). In the latter check, 90 of 96 clean Git comparisons agreed byte for byte. We left all 35 Git conflicts unscored. None of these file checks count toward the user research below.
 
+**What if the session itself will not open?** We revisited 649 titles on session history and six further reports about JSONL or rollout files. A [focused screen of 254 threads](recovery.md) identified 37 on missing, damaged or inaccessible local history, 11 on record volume or scanning work, and eight on copying or transferring visible text. These 56 reports came from 55 accounts in seven projects. Problem types overlap earlier research. Several need native database or client fixes. Our [conversation reader](../RECOVERY.md) only works when a supported file still exists.
+
 ## How far the evidence goes
 
 The observation window was **2026-11-29 08:57:32 UTC through 2026-12-29 08:57:32 UTC**, excluding the upper bound. We screened public threads by creation time. The sample covers [38 deliberately selected popular repositories](results/repositories.csv) spanning seven areas. All 38 had at least 37,400 stars at collection. Flowise had no new thread in the window. Of 24 repositories with Discussions enabled, 21 returned new discussions.

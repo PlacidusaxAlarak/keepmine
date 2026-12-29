@@ -510,6 +510,131 @@ def rewrite_check(browser):
     assert not errors,errors
     p.close()
 
+def rescue_check(browser):
+    import gzip
+    p=browser.new_page(locale='en-US',viewport={'width':375,'height':810},reduced_motion='reduce')
+    p.set_default_timeout(8000)
+    errors=[];network=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('request',lambda req:network.append(req.url) if req.url.startswith('http') else None)
+    p.goto(PAGE+'#rescue')
+    p.wait_for_selector('.read-row')
+    assert p.locator('.read-row').count()==6
+    assert p.locator('.read-row .picked').count()==3
+    for width in [320,375,391,440,720,768,885,1200]:
+        p.set_viewport_size({'width':width,'height':820})
+        assert p.evaluate('document.documentElement.scrollWidth')<=width
+    click(p,'diagnosis')
+    report=json.loads(downloaded(p,'readReport'))
+    assert report['example'] and report['retained']==6
+    assert [x['type'] for x in report['examples']]==['oversize','nul','malformed','unknown']
+    assert 'ferry' not in str(report)
+    click(p,'close')
+    p.locator('[data-filter=request]').click()
+    assert p.locator('.read-row').count()==3
+    click(p,'readSelect')
+    assert '4 messages selected' in p.locator('#read-bottom').inner_text()
+    p.locator('#read-query').fill('midnight')
+    assert p.locator('.read-row').count()==1
+    assert 'midnight' in p.locator('#read-body mark').inner_text()
+    assert '3 selected messages outside filter' in p.locator('#read-bottom').inner_text()
+    click(p,'reviewText')
+    private=downloaded(p,'readSave').decode()
+    assert 'Keep the northern pier' in private and '23:59' in private
+    assert 'The northern pier now' not in private
+    click(p,'close')
+    p.locator('#read-query').fill('')
+    p.locator('[data-filter=all]').click()
+    p.locator('.read-row').first.focus()
+    p.keyboard.press('End')
+    assert '23:59' in p.locator('#read-body').inner_text()
+    click(p,'readToggle')
+    assert p.locator('.read-row .picked').count()==3
+    with tempfile.TemporaryDirectory() as temp:
+        base=Path(temp)
+        def message(text,role='user_message'):
+            return json.dumps({'type':'event_msg','payload':{'type':role,'message':text}},ensure_ascii=False).encode()
+        raw=message('Private fixture </pre><img src="https://example.invalid/bad">')+b'\n\x00\n\xff\n'+\
+            b'{"type":"response_item","payload":{"output":"OMIT_THIS"}}\n'+message('末行沒有换行','agent_message')
+        file=base/'private-file.jsonl'
+        file.write_bytes(raw)
+        p.locator('#rescue-input').set_input_files(file)
+        p.wait_for_selector('.read-row[data-at="5"]')
+        assert p.locator('#read-body img').count()==0
+        assert '<img' in p.locator('#read-body').text_content()
+        click(p,'diagnosis')
+        detail=downloaded(p,'readReport')
+        assert b'OMIT_THIS' not in detail and b'Private fixture' not in detail and b'private-file' not in detail
+        assert json.loads(detail)['counts']['encoding']==1
+        click(p,'close')
+        click(p,'reviewText')
+        text=downloaded(p,'readSave').decode()
+        assert '末行沒有换行' in text and 'OMIT_THIS' not in text
+        assert p.locator('#read-preview img').count()==0
+        click(p,'close')
+        if p.evaluate('typeof DecompressionStream !== "undefined"'):
+            gz=base/'input.jsonl.gz'
+            gz.write_bytes(gzip.compress(raw+b'\n'+message('second step')))
+            p.locator('#rescue-input').set_input_files(gz)
+            p.wait_for_selector('.read-row[data-at="6"]')
+            assert p.locator('.read-row').count()==3
+        zst=base/'input.jsonl.zst'
+        zst.write_bytes(b'not a real compressed file')
+        p.locator('#rescue-input').set_input_files(zst)
+        p.wait_for_selector('dialog[open] .command')
+        assert '--rescue --session' in p.locator('dialog .command').inner_text()
+        click(p,'close')
+        wrong=base/'garbled.jsonl'
+        wrong.write_bytes(b'unsupported')
+        before=p.locator('.read-row').count()
+        p.locator('#rescue-input').set_input_files(wrong)
+        p.wait_for_selector('#read-error:not([hidden])')
+        assert p.locator('.read-row').count()==before
+        assert file.read_bytes()==raw
+        rows=base/'pages.jsonl'
+        rows.write_bytes(b'\n'.join(message('Request '+str(n)) for n in range(141)))
+        p.locator('#rescue-input').set_input_files(rows)
+        p.wait_for_selector('.read-pages')
+        assert p.locator('.read-row').count()==60
+        p.locator('[data-page="1"]').click()
+        assert 'Request 60' in p.locator('#read-body').inner_text()
+        p.locator('#read-query').fill('Request 140')
+        assert p.locator('.read-row').count()==1
+        assert 'Request 140' in p.locator('#read-body').inner_text()
+        click(p,'readBack')
+        click(p,'open')
+        p.locator('#log').set_input_files(rows)
+        p.wait_for_selector('#read-instead')
+        assert 'Request 140' not in p.locator('body').inner_text()
+        assert p.locator('#read-body').count()==0
+        click(p,'readInstead')
+        p.wait_for_selector('.read-pages')
+        assert 'Request 0' in p.locator('#read-body').text_content()
+    click(p,'readBack')
+    p.wait_for_selector('#scene')
+    click(p,'rescue')
+    assert p.locator('.read-row').count()==6
+    assert not errors,errors
+    assert not network,network
+    p.close()
+
+def rescue_cli_check(browser):
+    proc=subprocess.Popen(['node','bin/keepmine.mjs','--rescue','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
+    try:
+        proc.stdout.readline()
+        url=proc.stdout.readline().strip()
+        assert re.fullmatch(r'http://127\.0\.0\.1:\d+/[a-f0-9]{48}',url)
+        p=browser.new_page()
+        p.goto(url)
+        assert p.locator('.read-row').count()==6
+        click(p,'diagnosis')
+        data=json.loads(downloaded(p,'readReport'))
+        assert data==json.loads(subprocess.check_output(['node','bin/keepmine.mjs','--rescue','--json'],cwd=ROOT))
+        assert proc.wait(timeout=10)==0
+        p.close()
+    finally:
+        if proc.poll() is None:proc.terminate()
+
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
     try:
@@ -542,6 +667,8 @@ if __name__=='__main__':
                 workspace_check(b)
                 git_patch_check(b)
                 rewrite_check(b)
+                rescue_check(b)
+                rescue_cli_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:

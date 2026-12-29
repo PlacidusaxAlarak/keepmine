@@ -16,9 +16,10 @@ function problem(text) {
 }
 function renderShell() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
-  document.title = L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
+  document.title = reading ? L('KeepMine — Recover a conversation','KeepMine — 找回对话') :
+    L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
   el('top').innerHTML = '<div class="nav"><div class="brand">' + MARK + 'KeepMine</div>' +
-    '<nav>' + (meter ? button('usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
+    '<nav>' + (meter||reading ? button(reading?'readBack':'usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
       review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
     button('lang',icon('language',17)+L('中文','EN'),'text-btn lang') +
     ext(REPO,icon('star',16) + '<span>' + L('Star on GitHub','GitHub 加星') + '</span>', 'btn star') + '</nav></div>'
@@ -42,7 +43,7 @@ function codeBox(code) {
 function importDialog(paste = false) {
   const pick = button('browse',icon('upload',28) + '<strong>' +
     L('Choose a session or drop it here','选择会话文件，或拖放到这里') + '</strong><span>.jsonl &nbsp; .json &nbsp; .diff &nbsp; .patch</span>',
-    'drop') + '<input type="file" id="log" accept=".txt,.json,.jsonl,.diff,.patch" hidden>'
+    'drop') + '<input type="file" id="log" accept=".txt,.json,.jsonl,.diff,.patch,.gz,.zst,.zstd" hidden>'
   const input = '<textarea id="paste" placeholder="' + L('Paste a unified diff or a session log…','粘贴 unified diff 或会话日志…') +
     '" autocomplete="off" autocapitalize="none" spellcheck="false" rows="8"></textarea>'
   dialog(L('Open a session','打开会话'),
@@ -56,6 +57,9 @@ function importDialog(paste = false) {
     button('three',icon('compare',18) + '<span><b>' + L('No log? Compare three versions', '没有日志？直接比较三个版本') +
       '</b><small>' + L('Before, after, and your current file', '修改前、修改后和你的当前文件') + '</small></span>' +
       icon('arrow',16),'three-link') +
+    button('rescue',icon('history',18)+'<span><b>'+L('Can’t reopen a chat?','原会话打不开？')+
+      '</b><small>'+L('Read messages from a large or damaged log','从过大或损坏的记录中找回对话')+'</small></span>'+
+      icon('arrow',16),'three-link')+
     '<details><summary>' + L('Where are my logs?','在哪里找到日志？') + '</summary><div class="hints">' +
     '<b>Codex</b><code>~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl</code>' +
     '<b>Claude Code</b><code>~/.claude/projects/&lt;project&gt;/*.jsonl</code>' +
@@ -94,8 +98,8 @@ function privacyDialog() {
     '日志、补丁和 ZIP 可能包含代码、路径或密钥。请妥善保管，敏感项目建议使用离线版和可信浏览器环境。') +
     '</p><p>' + L('Only recorded changes can be compared. Shell effects, remote workspaces, moves and unlogged writes may be missing. A text match cannot prove authorship or that a change still works.',
     '只能对比已记录的修改。终端命令、远程工作区、重命名和未记录的写入可能缺失。文本匹配无法证明作者身份或程序正确性。') +
-    '</p><p>' + L('UTF-8 only. Up to 512 MiB for JSONL, 64 MiB for JSON, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Review every export before use.',
-    '仅支持 UTF-8。JSONL 上限 512 MiB，JSON 上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。使用前请核对导出内容。') +
+    '</p><p>' + L('UTF-8 only. For file edits, up to 512 MiB for JSONL, 64 MiB for JSON, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Chat recovery reads up to 32 GiB of JSONL. Review every export before use.',
+    '仅支持 UTF-8。文件改动审阅的 JSONL 上限 512 MiB，JSON 上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。找回对话可读取 32 GiB 以内的 JSONL，使用前请核对导出内容。') +
     '</p></div>' + ext(REPO+'/releases/latest', icon('download')+L('Get the offline release','下载离线版'),'btn black'))
 }
 function cliDialog() {
@@ -160,6 +164,11 @@ function readSession(text, label = '') {
 }
 async function loadLog(file) {
   if (!file || busy) return
+  if (/\.zst(d)?$/i.test(file.name)) return readingHelp(true)
+  if (file.size<=rescueLimits.stream && (/\.gz$/i.test(file.name) ||
+      /\.jsonl$/i.test(file.name) && file.size>limits.jsonl))
+    return offerReading(file,L('Compressed logs and logs over 512 MiB cannot be used for patch review.',
+      '压缩日志和超过 512 MiB 的日志无法用于补丁审阅。'))
   busy = true
   const field = el('log')
   const drop = document.querySelector('.drop')
@@ -178,14 +187,23 @@ async function loadLog(file) {
         if (title) title.textContent = L('Reading locally','正在本地读取')+' '+Math.min(100,Math.round(100*(offset+chunk.byteLength)/file.size))+'%'
       }
       parser.push(decoder.decode())
-      getReview(parser.finish())
+      const session=parser.finish()
+      if (!session.turns.length && ['Codex','Claude Code','Gemini CLI'].includes(session.source))
+        return offerReading(file,L('This log has no supported completed file edits.','这份日志没有可供审阅的已完成文件改动。')+warnings(session))
+      getReview(session)
     } else {
       if (file.size > limits.log) throw new Error('logLimit')
       const bytes=await file.arrayBuffer()
       if (field && !field.isConnected) return
       readSession(new TextDecoder('utf-8', { fatal:true }).decode(bytes),file.name)
     }
-  } catch (e) { problem(why(e.message)) } finally {
+  } catch (e) {
+    if (field && !field.isConnected) return
+    if (/\.jsonl$/i.test(file.name) && file.size<=rescueLimits.stream && (e.message==='logLimit' || e instanceof TypeError))
+      return offerReading(file,L('The file could not be read for edit review. Try extracting readable messages from individual lines.',
+        '这份日志未能载入改动审阅。可以尝试逐行提取可读消息。'))
+    problem(why(e.message))
+  } finally {
     busy=false
     if (drop) drop.disabled=false
     if (title) title.textContent=initial
@@ -438,10 +456,17 @@ async function copyText(text,button) {
 }
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
-  if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (busy && key !== 'close' && key!=='readCancel') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (reading && !['lang','close','privacy','copyCode'].includes(key)) return readingAction(key,data,buttonEl)
   if (meter && !['lang','close','privacy','copyCode'].includes(key)) return meterAction(key,data)
   switch (key) {
     case 'usage': return showUsage()
+    case 'rescue': return startReading()
+    case 'readInstead': {
+      const file=buttonEl.fileToRead
+      startReading()
+      return readBrowserLog(file)
+    }
     case 'find': return findDialog()
     case 'fileHistory': return findDialog(review.plan.files[review.file].path)
     case 'rewrites': return openRewritesSample()
@@ -466,6 +491,7 @@ function dispatch(buttonEl) {
     case 'lang':
       zh = !zh; renderShell()
       if (meter) return renderUsage()
+      if (reading) return renderReading()
       return review ? renderReview(false) : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
@@ -559,6 +585,11 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('change', event => {
   const field = event.target
+  if (field.id==='rescue-input') {
+    readBrowserLog(field.files[0])
+    field.value=''
+    return
+  }
   if (field.id==='usage-input' || field.id==='usage-comparison') {
     loadUsage([...field.files],field.id==='usage-comparison')
     field.value=''
@@ -584,6 +615,8 @@ document.addEventListener('drop', e => {
   document.querySelector('.drop')?.classList.remove('dragging')
   if (!e.dataTransfer?.files.length || modal.open && !el('log')) return
   if (meter) return loadUsage([...e.dataTransfer.files],false)
+  if (reading) return e.dataTransfer.files.length===1?readBrowserLog(e.dataTransfer.files[0]):
+    notice(L('Choose one session file at a time.','请一次选择一个会话文件。'))
   if (review && !modal.open) return notice(L('Use Open session or Load project folder.', '请使用「切换会话」或「载入项目文件夹」。'))
   if (!modal.open) importDialog()
   loadLog(e.dataTransfer.files[0])
@@ -602,7 +635,8 @@ bootNode.remove()
 if (bootText !== 'null') {
   const boot = JSON.parse(bootText)
   bootText = ''
-  if (boot.profiles) showUsage(boot.profiles,boot.example)
+  if (boot.recovery) startReading(boot.recovery,boot.example)
+  else if (boot.profiles) showUsage(boot.profiles,boot.example)
   else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
@@ -610,6 +644,7 @@ else if (location.hash === '#workspace') openWorkspaceSample()
 else if (location.hash === '#nearby') nearbyExample(true)
 else if (location.hash === '#rewrites') openRewritesSample()
 else if (location.hash === '#usage') showUsage()
+else if (location.hash === '#rescue') startReading()
 else {
   renderDemo()
   if (location.hash === '#open') importDialog()

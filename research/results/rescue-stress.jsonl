@@ -1,0 +1,3 @@
+{"node":"v24.18.0","mode":"small","inputBytes":2048222,"decodedBytes":2048222,"records":2002,"frames":0,"retained":2,"elapsedMs":21,"processPeakKiB":64696}
+{"node":"v24.18.0","mode":"tools","inputBytes":886160222,"decodedBytes":886160222,"records":190002,"frames":0,"retained":2,"elapsedMs":2138,"processPeakKiB":72216}
+{"node":"v24.18.0","mode":"zstd","inputBytes":931217,"decodedBytes":27917287646,"records":834,"frames":834,"retained":2,"elapsedMs":26323,"processPeakKiB":151764}

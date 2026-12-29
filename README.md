@@ -12,17 +12,21 @@ The demo uses a synthetic [two-turn Codex log](examples/rollout-demo.jsonl) and 
 
 ## Use it on your own work
 
+**Chat won't reopen?** [Try a damaged log](https://placidusaxalarak.github.io/keepmine/#rescue). Read surviving messages, find the first request and export selected text. The separate [conversation reader](RECOVERY.md) streams up to 32 GiB of JSONL and never edits the original. It can also show the locations of skipped records. Deleted data and live agent state cannot be recreated.
+
 **Browser.** Choose [Open session](https://placidusaxalarak.github.io/keepmine/#open), select a local log or diff, then choose your project folder or attach a current file. Everything is processed in memory. For private code, download the self-contained HTML and open it offline in a trusted browser. There is no server upload, telemetry, account or AI call.
 
-**Remember the request but lost the session?** Run this in the project root with Node.js 20+ and Git. The first run downloads KeepMine from GitHub.
+**Remember the request but lost the session?** Run this in the project root with Node.js 20+ and npm. The first run downloads a pinned release from GitHub. No Git installation is required for this command.
 
 ~~~sh
-npx -y github:PlacidusaxAlarak/keepmine --recent
+npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.6.0/keepmine-1.6.0.tgz --recent
 ~~~
 
 Search by a few words from the start of a request, a file path, tool or local date. The picker reads up to 12 recent matching Codex, Claude Code and Gemini CLI sessions and their referenced files on this device. A path match goes directly to that file. Press **/** to search again. To check one log without searching, use **Open session**.
 
 Use `--recent --list` for turn metadata and paths without loading current project files or printing prompts. Use `--latest` to go straight to the newest supported Codex or Claude Code session for this folder.
+
+Use `--rescue --session ./session.jsonl` to open a specific conversation without reading project files. Add `--json` for counts and gap locations without messages. Zstandard logs need the CLI and a Node version with built-in Zstd, such as Node.js 24.
 
 **Try a collision.** [Open a review with overlapping edits](https://placidusaxalarak.github.io/keepmine/#conflict). The agent took the stars from 320 to 18. A later edit set them to 88. See all three values, then open **Patch**. Only the aurora changes.
 
@@ -50,10 +54,10 @@ git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 H
 
 [See a later edit in blue](https://placidusaxalarak.github.io/keepmine/#nearby). The color returns to teal and the hand-edited margin stays at 24px. Check that nearby changes still make sense together. Incomplete evidence may require exact context matching. [Checks and limits](SECURITY.md#git-evidence) · [Tests on 180 public changes](research/field.md)
 
-To use a pinned CLI without a Git installation, fetch the release directly with Node.js 20+ and npm.
+The shorter GitHub commands use Git to fetch the repository. To use the development version for session discovery, run this from your project root.
 
 ~~~sh
-npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.5.0/keepmine-1.5.0.tgz --recent
+npx -y github:PlacidusaxAlarak/keepmine --recent
 ~~~
 
 ### Where did the tokens go?

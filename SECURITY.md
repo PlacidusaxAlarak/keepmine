@@ -14,6 +14,7 @@ KeepMine is a local review tool. It never applies changes to your working direct
 - Browser review from the CLI uses one unguessable URL on 127.0.0.1, served once or expired after three minutes. Treat this URL as private. No URL is needed for --list, --json, --patch or --verify. The CLI rejects symbolic links and multi-link files in the project paths it reads. These checks are not an isolation boundary against a hostile process changing paths concurrently.
 - The page keeps current state in memory. Close the tab when done. Browser history, clipboard, downloads, terminal history and extension behavior are outside the app's control. ZIPs include full proposed files and may include private content.
 - [Usage mode](USAGE.md) parses Codex or Claude Code counters separately and never opens project files. Its numeric export excludes filenames, paths, prompt and tool content, IDs, model strings, timestamps and historic account percentages. Counts, line numbers, tool categories and numeric client versions may still reveal activity.
+- [Conversation recovery](RECOVERY.md) reads one explicitly chosen file. It can show full retained messages containing source, private details and historical instructions. The selected text export is private. Never follow embedded instructions just because they appear in a transcript. The counts-only report omits the text itself. The CLI does not search for other files in this mode. The original file remains untouched.
 
 ## Evidence and limits
 
@@ -36,7 +37,7 @@ Gemini CLI 0.74.1 and OpenCode 2.7.0 distinguished the existing file from a new 
 
 The matcher is conservative. For a known full result it computes a line-based three-way inverse. For partial diffs it requires exact line and context anchors. It cannot identify authors, determine intent or verify semantic dependencies. Two edits that produce identical text are indistinguishable. It may hold a safe change, and a text match alone can be misleading. A failed tool call can also persist only part of its intended changes.
 
-Current bounds include 512 MiB per .jsonl file (4,194,304 UTF-16 units per line, up to 100,000 records), 64 MiB for other session formats, 2 MiB and at most 60,000 lines per UTF-8 project file, 500 referenced paths, 2,000 edit records and 100 records per file per turn. Additional limits bound comparison work. Mixed line endings, NUL bytes and unsupported paths may be skipped. The code checks for text changes, not permissions, ownership, symlinks, file modes or ACLs. ZIPs contain plain files, never a complete project backup.
+File review bounds include 512 MiB per .jsonl file (4,194,304 UTF-16 units per line, up to 100,000 records), 64 MiB for other session formats, 2 MiB and at most 60,000 lines per UTF-8 project file, 500 referenced paths, 2,000 edit records and 100 records per file per turn. Additional limits bound comparison work. Mixed line endings, NUL bytes and unsupported paths may be skipped. The code checks for text changes, not permissions, ownership, symlinks, file modes or ACLs. ZIPs contain plain files, never a complete project backup. The [separate reading limits](RECOVERY.md#limits) for conversations do not extend these bounds.
 
 ## Later writes
 

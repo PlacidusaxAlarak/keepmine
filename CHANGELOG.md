@@ -1,5 +1,12 @@
 # Changes
 
+## 1.6.0
+
+- [Read surviving conversation text](https://placidusaxalarak.github.io/keepmine/#rescue) when a client will not open a log. Search, choose individual requests and replies, then review a private text copy. File recovery and live sessions stay separate.
+- Use `--rescue --session PATH` for one named log. Add `--json` for a diagnostic without messages. Plain and gzip JSONL are supported in the browser and CLI. For Zstandard use Node.js 24. [Limits and synthetic load checks](RECOVERY.md)
+- Keep valid final lines without a newline. Distinguish malformed JSON, invalid UTF-8, NUL bytes, oversized rows and unknown record types. Sample their locations without changing the original.
+- Publish the [selection method](research/recovery.md) and [254 additional decisions](research/results/rescue-review.csv) on the original time window.
+
 ## 1.5.0
 
 - [Inspect all loaded turns for one file](https://placidusaxalarak.github.io/keepmine/#rewrites). If a later turn in the same log writes matching text again, the reviewer can withhold that span and link to the record. Protect paths that were replaced or have interleaved write records. Earlier versions could offer to reverse a later choice when it looked identical to an earlier edit.

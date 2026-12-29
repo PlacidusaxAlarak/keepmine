@@ -89,7 +89,7 @@ function chooseTurn(group,index,file=0) {
 }
 
 document.addEventListener('keydown',event=>{
-  if (!review || meter || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
+  if (!review || meter || reading || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
   if (!modal.open) {
     if (event.key==='/' && !event.target.closest('input,textarea,select,[contenteditable]')) {
       event.preventDefault()

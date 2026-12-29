@@ -12,17 +12,21 @@ AI 先删掉了极光，下一轮加了一艘帆船，你最后画了一座灯�
 
 ## 用到自己的项目
 
+**会话打不开了？** [试读一份损坏的日志](https://placidusaxalarak.github.io/keepmine/?lang=zh#rescue)。找回最初的要求，搜索已保留的请求和回复，预览后导出选中的片段。独立的[对话阅读器](RECOVERY.md#中文用法)支持流式读取 32 GiB 以内的 JSONL，会说明跳过了哪些记录。它不会修改原件，也不能复原已删除的数据和运行中的会话。
+
 **浏览器。** [打开会话](https://placidusaxalarak.github.io/keepmine/?lang=zh#open)，选本地日志或 Git 补丁，再选择项目文件夹或逐个载入当前文件。无需账号、模型或预先安装钩子。内容只在本机内存里处理。敏感项目建议下载离线 HTML，用可信的浏览器环境打开。
 
-**只记得做过什么，忘了在哪次会话里？** 需要 Node.js 20+ 和 Git。在项目根目录运行下面的命令。首次运行会从 GitHub 下载代码。
+**只记得做过什么，忘了在哪次会话里？** 需要 Node.js 20+ 和 npm。在项目根目录运行下面的命令。首次运行会从 GitHub 下载固定版本的发布包，无需安装 Git。
 
 ~~~sh
-npx -y github:PlacidusaxAlarak/keepmine --recent
+npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.6.0/keepmine-1.6.0.tgz --recent
 ~~~
 
 输入需求开头的几个字、文件路径、工具名或本地日期。工具在本机搜索同一项目的 Codex、Claude Code、Gemini CLI 记录，最多打开 12 份匹配的近期会话及其涉及的文件。路径命中后直接打开对应文件。按 **/** 再次搜索。
 
 只想先看清单可以用 `--recent --list`，输出轮次、时间和路径，不读项目文件、不打印提示词。想直接查看当前目录最近一份有改动的 Codex 或 Claude Code 日志，可以用 `--latest`。
+
+读取指定对话可以用 `--rescue --session ./session.jsonl`，加上 `--json` 只看计数和问题记录的位置。读取 Zstandard 压缩的会话文件请用 Node.js 24 等内置 Zstd 的版本运行命令行工具。
 
 **查看冲突。** [打开有重叠改动的案例](https://placidusaxalarak.github.io/keepmine/?lang=zh#conflict)。助手把星星从 320 颗减到 18 颗，你后来改成了 88 颗。审阅页可以看到三个数字。点开「补丁」，只有恢复极光这一处改动。
 
@@ -50,10 +54,10 @@ git show --format= --no-color --no-ext-diff --no-textconv --full-index -U60000 H
 
 [看看蓝色等号行](https://placidusaxalarak.github.io/keepmine/?lang=zh#nearby)。文字颜色恢复到 `teal`，后来手改的间距仍然是 `24px`。请一起检查相邻逻辑。材料不完整时可能只能严格匹配上下文。[适用条件](SECURITY.md#git-evidence) · [180 组公开文件回放](research/zh-CN.md#真实文件回放)
 
-如果只想读已有日志，可以用 Node.js 20+ 和 npm 直接下载指定版本的发布包，无需安装 Git。
+较短的 GitHub 命令需要用 Git 获取仓库代码。要用开发版搜索近期会话，可以在项目根目录运行下面的命令。
 
 ~~~sh
-npx -y https://github.com/PlacidusaxAlarak/keepmine/releases/download/v1.5.0/keepmine-1.5.0.tgz --recent
+npx -y github:PlacidusaxAlarak/keepmine --recent
 ~~~
 
 ### Token 都花在哪了？
