@@ -1,5 +1,12 @@
 # Changes
 
+## 1.1.1
+
+- Block deletion suggestions for Codex add and Claude Code create records. Either can refer to an existing path. Keep the logged copy available for download. Re-generate older proposals that include a deletion.
+- Hold changes across a replaced file, repeated context or an earlier block reinserted elsewhere. A textual match still cannot prove authorship.
+- Identify unreadable files individually. Loading a folder with one invalid file can still recover other files. Reloading clears stale project contents.
+- Surface display controls in previews. Reject conflicting file and folder paths in a bundle.
+
 ## 1.1.0
 
 - Read JSONL incrementally in both the browser and CLI. Accept up to 512 MiB, skip oversized records and keep physical line numbers.

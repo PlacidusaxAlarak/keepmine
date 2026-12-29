@@ -116,7 +116,8 @@ function getReview(session, files = new Map(), turnNumber) {
   }
   stopMotion()
   if (modal.open) modal.close()
-  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(), remove: new Set(), seen: new Set() }
+  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(), remove: new Set(),
+    seen: new Set(), unreadable: new Set(session.unreadable) }
   renderShell()
   renderReview()
   window.scrollTo(0,0)
@@ -169,28 +170,43 @@ async function attach(files, single) {
   const state = review
   const names = new Set(state.session.turns.flatMap(t => t.edits.map(e => e.path)))
   const selectedPath = state.plan.files[state.file].path
-  const next = new Map(state.files)
+  const next = single ? new Map(state.files) : new Map()
+  const unreadable = single ? new Set(state.unreadable) : new Set()
   busy = true
   try {
-    let matched = 0
     if (single && files[0].name !== selectedPath.split('/').at(-1)) throw new Error('noFiles')
+    if (single) next.delete(selectedPath)
+    const incoming = new Map()
     for (const file of files) {
       const filePath = single ? selectedPath : file.webkitRelativePath.split('/').slice(1).join('/')
       if (!names.has(filePath)) continue
-      if (file.size > limits.text) throw new Error('textLimit')
-      next.set(filePath, decodeText(await file.arrayBuffer()))
-      if ([...next.values()].reduce((n,s) => n + (s?.length || 0),0) > limits.totalText) throw new Error('logLimit')
-      matched++
+      incoming.set(filePath, incoming.has(filePath) ? null : file)
     }
-    if (!matched) throw new Error('noFiles')
+    const encoder = new TextEncoder()
+    let bytes = 0, matched = 0
+    for (const text of next.values()) if (text) bytes += encoder.encode(text).length
+    for (const [path,file] of incoming) {
+      if (state !== review) return
+      try {
+        if (!file || file.size > limits.text || bytes + file.size > limits.totalText) throw new Error('textLimit')
+        const contents = await file.arrayBuffer()
+        if (contents.byteLength !== file.size) throw new Error('readFailed')
+        next.set(path,decodeText(contents))
+        unreadable.delete(path)
+        bytes += file.size
+        matched++
+      } catch { unreadable.add(path) }
+    }
     if (state !== review) return
-    if (!single) {
-      const matchedPaths = new Set(Array.from(files, f => f.webkitRelativePath.split('/').slice(1).join('/')))
-      for (const key of next.keys()) if (!matchedPaths.has(key)) next.delete(key)
-    }
+    // Folder selection replaces the previous project, including on partial
+    // failure. Never export a mixture of fresh files and stale copies.
+    state.unreadable = unreadable
+    if (unreadable.size) state.session.warnings.fileRead = unreadable.size
+    else delete state.session.warnings.fileRead
     state.files = next; state.remove.clear(); state.seen.clear()
     renderReview()
-    notice(quantity(matched,'file loaded','files loaded','个文件已载入'))
+    notice(!incoming.size ? why('noFiles') : quantity(matched,'file loaded','files loaded','个文件已载入') +
+      (matched < incoming.size ? ' · ' + quantity(incoming.size-matched,'skipped','skipped','个已跳过') : ''))
   } catch (e) { problem(why(e.message)) } finally { busy = false }
 }
 function renderReview() {
@@ -226,10 +242,10 @@ function renderReview() {
   let body = ''
   if (!isLoaded) body += '<div class="attach-note"><strong>' +
     L('Compare with the current file','请比对当前文件') + '</strong><p>' +
-    L('Only recorded changes are visible. Load the current version to check for later edits.',
-      '当前仅显示有记录的改动。载入现有版本才能检查后续修改。') +
+    (r.unreadable.has(f.path) ? why('readFailed') : L('Only recorded changes are visible. Load the current version to check for later edits.',
+      '当前仅显示有记录的改动。载入现有版本才能检查后续修改。')) +
     '</p><div class="tool-row">' + button('current',icon('open')+L('Choose current file','选择当前文件'),'btn') +
-    (f.edits.at(-1).after === null ? button('missing',L('This path is missing','确认这个文件已不存在'),'btn'):'') +
+    (!r.unreadable.has(f.path) && f.edits.at(-1).after === null ? button('missing',L('This path is missing','确认这个文件已不存在'),'btn'):'') +
     '</div></div>'
   if (r.tab === 'blocks') {
     const changeable = f.actions.filter(a => !a.reason)
@@ -266,7 +282,7 @@ function renderReview() {
   } else if (r.tab === 'result' || r.tab === 'live') {
     const content = r.tab === 'live' ? f.current : f.proposed
     body += typeof content === 'string' ?
-      '<pre class="patch result" tabindex="0">' + esc(content.slice(0,150000)) +
+      '<pre class="patch result" tabindex="0">' + esc(displayText(content.slice(0,150000))) +
       (content.length>150000 ? '\n… '+esc(why('truncated')) : '') + '</pre>' :
       '<p class="empty">' + L('No output file.','无输出文件。') + '</p>'
   } else body += f.patch ? renderPatch(f.patch) : '<p class="empty">' +
@@ -309,6 +325,9 @@ function exportDialog() {
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
     (removing.length ? '<p class="caution">' + icon('warn')+L('Removes ','将移除 ') +
       esc(removing.map(f=>f.path).join(', ')) + '</p>' : '') +
+    (displayText(p.patch) !== p.patch ? '<p class="caution">' +
+      L('Controls are shown as ⟦U+…⟧. Copies and downloads retain the actual characters.',
+      '预览中控制字符显示为 ⟦U+…⟧。复制和下载仍会保留实际字符。') + '</p>' : '') +
     '<div class="export-diff">'+renderPatch(p.patch)+'</div>' +
     '<div class="dialog-buttons">' + button('copyPatch',icon('copy',15)+L('Copy','复制'),'btn') +
     button('savePatch',icon('download',16)+'undo.patch','btn') +
@@ -346,6 +365,7 @@ async function copyText(text,button) {
 }
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
+  if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
   switch (key) {
     case 'open': return importDialog()
     case 'paste': return importDialog(true)

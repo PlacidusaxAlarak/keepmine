@@ -22,6 +22,8 @@ function why(reason) {
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],
+    unverifiedAdd: ['An existing file may have been overwritten. Deletion is blocked. You can save the logged copy.', '这条新增记录也可能来自覆盖已有文件。已禁止删除，可下载日志中的副本。'],
+    boundary: ['This earlier change may belong to a different file at the same path. Left untouched.', '同一路径的文件可能已被替换，已保留较早的改动。'],
     changedCreation: ['This new file changed later. Removal blocked.', '新文件后来又被修改，已禁止移除。'],
     recreated: ['Another file now occupies this path. Kept it.', '同一路径已有其他内容，已保留。'],
     unloaded: ['Load the current file to compare.', '请载入当前文件进行比较。'],
@@ -40,7 +42,8 @@ function why(reason) {
     shell: ['Shell calls excluded. They may have changed files.', '未分析的终端调用可能也改动了文件。'],
     history: ['History rewrites present. Check turn order.', '检测到历史重写，请核对轮次。'],
     fileRead: ['Unreadable, linked or oversized files skipped', '已跳过无法读取、链接或超限文件'],
-    collision: ['Two paths differ only in case or Unicode form. Resolve them first.', '路径仅大小写或 Unicode 形式不同，请先消除歧义。'],
+    readFailed: ['This file could not be read. Retry with an accessible UTF-8 file within the size limits.', '未能读取此文件。请核对访问权限、文件大小和 UTF-8 编码后重新载入。'],
+    collision: ['File and folder names conflict. Check case and Unicode forms.', '文件或目录路径冲突。请检查大小写和 Unicode 形式。'],
     textLimit: ['Use a valid UTF-8 file under 2 MiB and 60,000 lines.', '请选择 2 MiB、60,000 行以内的 UTF-8 文件。'],
     logLimit: ['This input is too large. Try a shorter session or smaller patch.', '输入过大，请选择较短的会话或较小的补丁。'],
     mixedLog: ['This file mixes session formats or locations. Open one at a time.', '包含多种会话格式或目录，请分开导入。'],
@@ -56,13 +59,13 @@ function why(reason) {
 function codeLine(text, type = ' ') {
   const raw = text.endsWith('\n') ? text.slice(0, -1).replace(/\r$/, '') : text
   return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : '') +
-    '"><i>' + esc(type) + '</i><span>' + esc(raw.slice(0, 1600)) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
+    '"><i>' + esc(type) + '</i><span>' + esc(displayText(raw.slice(0, 1600))) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
 }
 function renderPatch(patch) {
   const lines = patch.split('\n')
   return '<pre class="patch" dir="ltr" tabindex="0">' + lines.slice(0, 1000).map(line => {
     if (/^(\+\+\+ |--- |diff --git |@@ |new file |deleted file |\\ )/.test(line))
-      return '<span class="patch-head">' + esc(line.slice(0,1600)) + '</span>'
+      return '<span class="patch-head">' + esc(displayText(line.slice(0,1600))) + '</span>'
     return codeLine(line.slice(1), line[0] || ' ')
   }).join('') + (lines.length > 1000 ? esc(why('truncated')) : '') + '</pre>'
 }

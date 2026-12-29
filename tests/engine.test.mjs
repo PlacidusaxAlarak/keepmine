@@ -190,3 +190,50 @@ test('1,000 seeded disjoint human edits survive; same-line replacements are bloc
     assert.equal(check(a.join(''),b.join(''),c.join('')).patch,'')
   }
 })
+
+test('never duplicate a deleted helper that was restored elsewhere', () => {
+  const before = 'top\nfunction helper() {}\nend\n'
+  const after = 'top\nend\n'
+  const live = 'top\nend\n// moved here\nfunction helper() {}\n'
+  for (const target of [after, 'top\nupdated\nend\n']) {
+    const current = live.replace(after, target)
+    const f = check(before, target, current)
+    assert.equal(f.actions[0].reason, 'ambiguous')
+    assert.equal(f.proposed, current)
+  }
+})
+
+test('even a three-way match holds an intact twin beside a modified region', () => {
+  const before = 'first\nask\nend\n', after = 'first\nanswer\nend\n'
+  const diff = '@@ -1,3 +1,3 @@\n first\n-ask\n+answer\n end\n'
+  for (const body of ['mine\n', 'mine\nextra\n', '']) {
+    const changed = 'first\n' + body + 'end\n'
+    for (const current of [changed + after, after + changed]) {
+      for (const f of [check(before,after,current),fromDiff(diff,current)]) {
+        assert.equal(f.actions[0].reason,'ambiguous')
+        assert.equal(f.patch,'')
+      }
+    }
+  }
+})
+
+test('a later edit reducing the number of identical regions cannot transfer authorship', () => {
+  const group = '1\n2\n3\nafter\n4\n5\n6\n'
+  const after = group + group
+  const earlier = after.replace('after','before')
+  assert.equal(check(earlier,after,group).patch,'')
+  assert.equal(check(earlier,after,after).proposed,earlier)
+})
+
+test('leave a re-created file intact even when it contains a match for an older edit', () => {
+  for (const later of [
+    {before:'middle\n',after:null},
+    {before:null,after:'middle\nmy copy\n'},
+    {unverifiedAdd:true,after:'middle\nmy copy\n'}
+  ]) {
+    const edits = [{id:1,path:'file',before:'before\n',after:'middle\n'},{id:2,path:'file',...later}]
+    const plan=planTurn({edits},new Map([['file','middle\nmy copy\n']]))
+    assert.equal(plan.patch,'')
+    assert.equal(plan.files[0].actions[0].reason,'boundary')
+  }
+})

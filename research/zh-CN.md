@@ -58,6 +58,8 @@
 
 **实现**　排除拒绝、失败与无法证实的写入。明确区分空文件、未选择、确认缺失、格式不支持。新文件默认保留，只有内容完全相符且用户单独确认，才会在补丁中包含移除操作。失败调用也可能产生部分写入，工具会提示覆盖缺口。
 
+**后续实测**　在隔离目录中，用固定的本地响应让客户端向同一路径写入同一段文本，分别测试路径原先不存在、已存在但为空、已包含手写内容的情况。Codex CLI 0.177.4 覆盖非空文件时也能产生 add 记录。Claude Code 2.1.347 覆盖空文件时也能产生 create 记录。这两类记录从 1.1.1 起均禁止推断删除。Gemini CLI 0.74.1 和 OpenCode 2.7.0 在这组样例中区分了空文件和不存在的文件。测试只说明相应版本在这些输入下的行为，不计入上面的帖子统计。
+
 ### 4. 最后一公里也可能破坏用户的工作
 
 [Gemini CLI #31125](https://github.com/google-gemini/gemini-cli/issues/31125) 的两个目录都有同名文件，确认框只显示一个名字。[#30834](https://github.com/google-gemini/gemini-cli/issues/30834) 则把失败缩小到 CRLF 换行。[Codex #66403](https://github.com/openai/codex/issues/66403) 反馈反向补丁失败后暂存区可能变化。[Claude Code #115330](https://github.com/anthropics/claude-code/issues/115330) 明确要求按版本核对。

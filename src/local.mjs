@@ -103,6 +103,7 @@ export function loadWorkspace(root, session) {
   if (!lstatSync(root).isDirectory() || !sameProject(realpathSync(root),root)) throw new Error('Choose a real project folder.')
   const names = new Set(session.turns.flatMap(t => t.edits.map(e => e.path)))
   const files = new Map()
+  const unreadable = []
   let bytes = 0
   for (const name of names) {
     try {
@@ -112,9 +113,12 @@ export function loadWorkspace(root, session) {
       files.set(name, text)
       bytes += size
     } catch {
-      session.warnings.fileRead = (session.warnings.fileRead || 0) + 1
+      unreadable.push(name)
     }
   }
+  session.unreadable = unreadable
+  if (unreadable.length) session.warnings.fileRead = unreadable.length
+  else delete session.warnings.fileRead
   return files
 }
 

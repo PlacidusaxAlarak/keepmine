@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { safePath, relativePath, decodeText } from '../src/common.mjs'
+import { safePath, relativePath, decodeText, displayText } from '../src/common.mjs'
 import { parseSession } from '../src/parse.mjs'
 import { planTurn } from '../src/engine.mjs'
 
@@ -62,8 +62,15 @@ test('defend folder scope, hidden controls, reserved device names and credential
   assert.equal(s.turns.length, 0)
 })
 test('case or normalization collisions are blocked', () => {
+  assert.throws(() => parseSession(log([meta, done('a', { 'a/c': edit, A: edit })])), /collision/)
+  assert.throws(() => parseSession(log([meta, done('a', { 'part': edit, 'part/src': edit })])), /collision/)
   assert.throws(() => parseSession(log([meta, done('a', { a: edit, A: edit })])), /collision/)
   assert.throws(() => parseSession(log([meta, done('a', { 'ä': edit, 'a\u0308': edit })])), /collision/)
+})
+test('display controls are legible and ordinary text is unchanged', () => {
+  assert.equal(displayText('\u001b[1m\u202eabc\rEND'), '⟦U+001B⟧[1m⟦U+202E⟧abc⟦U+000D⟧END')
+  const text = 'a\tb\r\nمرحبا\ntext\n'
+  assert.equal(displayText(text),text)
 })
 test('validate UTF-8 and preserve byte order mark', () => {
   const text = '\ufeff你好\r\n'
@@ -88,7 +95,10 @@ test('Claude null original on update is not evidence of creation', () => {
   const r = { filePath: '/app/x', type: 'update', content: 'test', originalFile: null }
   assert.equal(parseSession(claude(r, false, 'Write')).turns.length, 0)
   const created = parseSession(claude({ ...r, type: 'create' }, false, 'Write'))
-  assert.equal(created.turns[0].edits[0].before, null)
+  assert.equal(created.turns[0].edits[0].before, undefined)
+  const result = planTurn(created.turns[0],new Map([['x','test']]),{remove:new Set(['1:0'])})
+  assert.equal(result.files[0].actions[0].reason,'unverifiedAdd')
+  assert.equal(result.patch,'')
 })
 test('Gemini accepts only successful structured file changes, including jsonl', () => {
   const details = { filePath: '/app/index', originalContent: 'one', newContent: 'two' }
@@ -187,4 +197,20 @@ test('skip an oversized record, including the suffix that resembles an edit',asy
   const session=reader.finish()
   assert.equal(session.warnings.large,1)
   assert.deepEqual(session.turns[0].edits.map(e=>e.path),['ok.txt'])
+})
+
+test('Codex add may be an overwrite and can never authorize deleting the path', () => {
+  const changes = { 'star.txt': { type:'add', content:'firefly\n' } }
+  for (const eventRow of [done('a', changes), event({type:'patch_apply_end',success:true,call_id:'b',changes})]) {
+    const [turn] = parseSession(log([meta,eventRow])).turns
+    const [edit] = turn.edits
+    assert.equal(edit.before,undefined)
+    assert.equal(edit.after,'firefly\n')
+    for (const current of ['firefly\n','later\n',null,undefined]) {
+      const result=planTurn(turn,new Map([['star.txt',current]]),{remove:new Set(['1:0'])})
+      assert.equal(result.files[0].actions[0].reason,'unverifiedAdd')
+      assert.equal(result.files[0].proposed,current)
+      assert.equal(result.patch,'')
+    }
+  }
 })

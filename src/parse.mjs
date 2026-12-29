@@ -41,7 +41,7 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
     for (const field of ['before', 'after']) {
       if (data[field] !== undefined && data[field] !== null && !checkedText(data[field])) return warn('large')
     }
-    if (!data.blocks && (data.before === undefined || data.after === undefined ||
+    if (!data.blocks && !data.unverifiedAdd && (data.before === undefined || data.after === undefined ||
         data.before === data.after)) return warn('unavailable')
     const size = JSON.stringify(data).length
     if (++count > limits.operations || (total += size) > limits.totalText) throw new Error('logLimit')
@@ -56,7 +56,10 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
   }
   function change(target, name, item, line, cwd) {
     if (item?.move_path || item?.movePath) return warn('moved')
-    if (item?.type === 'add' && isText(item.content)) add(target, name, { before: null, after: item.content }, line, cwd)
+    // Codex can emit the same "add" for a genuinely new path and an
+    // overwrite. An after-image alone can be saved but cannot justify deletion.
+    if (item?.type === 'add' && isText(item.content))
+      add(target, name, { unverifiedAdd: true, after: item.content }, line, cwd)
     else if (item?.type === 'delete' && isText(item.content)) add(target, name, { before: item.content, after: null }, line, cwd)
     else if (item?.type === 'update' && isText(item.unified_diff)) {
       let blocks
@@ -145,7 +148,8 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
         continue
       const target = req?.target || (active ??= turn(row.promptId, row.timestamp))
       if (r.type === 'create' && r.originalFile === null && isText(r.content)) {
-        add(target, r.filePath, { before: null, after: r.content }, line, row.cwd)
+        // A Write to a pre-existing empty file can produce this exact receipt.
+        add(target, r.filePath, { unverifiedAdd: true, after: r.content }, line, row.cwd)
       } else if (r.type === 'update' && isText(r.originalFile) && isText(r.content)) {
         add(target, r.filePath, { before: r.originalFile, after: r.content }, line, row.cwd)
       } else if (isText(r.oldString) && isText(r.newString) && r.oldString && isText(r.originalFile) &&
@@ -194,6 +198,7 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
       if (!r?.filePath || !isText(r.newContent) || !(isText(r.originalContent) || r.isNewFile === true)) {
         warn('unavailable'); continue
       }
+      if (r.isNewFile === true && r.originalContent) { warn('unavailable'); continue }
       const before = r.isNewFile === true ? null : r.originalContent
       add(active ??= turn(null, row.timestamp), r.filePath, { before, after: r.newContent }, line)
     }
@@ -309,6 +314,10 @@ function parseOpenCode(messages, { turn, add, warn, once, commands }) {
       for (const file of files) {
         if (!file?.file || file.movePath || file.more) { warn('unsupported'); continue }
         if (isText(file.before) && isText(file.after)) {
+          if (file.status === 'added' && file.before || file.status === 'deleted' && file.after) {
+            warn('unavailable')
+            continue
+          }
           add(target, file.file, { before: file.status === 'added' ? null : file.before,
             after: file.status === 'deleted' ? null : file.after }, i + 1)
           continue

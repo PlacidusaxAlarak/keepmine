@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8h409db6nO4p5cyFw9yNxEEWIeyFVilg0dGzca2LskQ='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CRkC1FjnfQ8nBKEf8TUGyO+cnB4+ZPGeBaZP6+qjwtc='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Undo one AI coding turn and keep your later edits. Preview a reverse patch from a local Codex, Claude Code, Gemini CLI or OpenCode session. No installation beforehand.">
 <meta name="theme-color" content="#f8f8f5">
@@ -496,7 +496,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */</style>
 <script id="local-data" type="application/json">null</script>
 <script>(() => { 'use strict';
 const MARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\" fill=\"none\">\n  <rect width=\"36\" height=\"36\" rx=\"10\" fill=\"#ef5422\"/>\n  <path d=\"M14.7 7.5 7 15l7.7 7.5M8 15h12a8 8 0 0 1 8 8v3\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\"/>\n  <path d=\"M9 27h9\" stroke=\"#ffccab\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\n</svg>";
-const VERSION = "1.1.0";
+const VERSION = "1.1.1";
 const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
 
 // src/common
@@ -519,7 +519,7 @@ function rootName(raw) {
 
 function safePath(raw) {
   if (!raw || typeof raw !== 'string' || raw.length > 1024 ||
-      /[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>:"|?*\\]/.test(raw) ||
+      /[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff<>:"|?*\\]/.test(raw) ||
       !raw.isWellFormed?.() && /[\ud800-\udfff]/u.test(raw)) return false
   const parts = raw.split('/')
   if (parts.length > 60) return false
@@ -571,12 +571,27 @@ function uniquePaths(paths) {
     }
     names.set(key, p)
   }
+  // A path cannot be a file and also a directory containing another
+  // exported file. Check either arrival order and case-insensitive systems.
+  for (const [key,path] of names) {
+    for (let i=key.indexOf('/'); i>=0; i=key.indexOf('/',i+1)) {
+      const parent = names.get(key.slice(0,i))
+      if (parent) { ambiguous.add(path); ambiguous.add(parent) }
+    }
+  }
   return ambiguous
 }
 
 function plainLabel(value, max = 100) {
   return typeof value === 'string' ?
-    value.replace(/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max) : ''
+    value.replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max) : ''
+}
+
+// Keep the actual bytes for patch downloads. Make directional overrides
+// and non-printing controls visible in previews and terminal output.
+function displayText(value) {
+  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]|\r(?!\n)/g,
+    s => '⟦U+' + s.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟧')
 }
 
 // src/diff
@@ -859,7 +874,7 @@ function makeSessionReader({ root = '', label = '' } = {}) {
     for (const field of ['before', 'after']) {
       if (data[field] !== undefined && data[field] !== null && !checkedText(data[field])) return warn('large')
     }
-    if (!data.blocks && (data.before === undefined || data.after === undefined ||
+    if (!data.blocks && !data.unverifiedAdd && (data.before === undefined || data.after === undefined ||
         data.before === data.after)) return warn('unavailable')
     const size = JSON.stringify(data).length
     if (++count > limits.operations || (total += size) > limits.totalText) throw new Error('logLimit')
@@ -874,7 +889,10 @@ function makeSessionReader({ root = '', label = '' } = {}) {
   }
   function change(target, name, item, line, cwd) {
     if (item?.move_path || item?.movePath) return warn('moved')
-    if (item?.type === 'add' && isText(item.content)) add(target, name, { before: null, after: item.content }, line, cwd)
+    // Codex can emit the same "add" for a genuinely new path and an
+    // overwrite. An after-image alone can be saved but cannot justify deletion.
+    if (item?.type === 'add' && isText(item.content))
+      add(target, name, { unverifiedAdd: true, after: item.content }, line, cwd)
     else if (item?.type === 'delete' && isText(item.content)) add(target, name, { before: item.content, after: null }, line, cwd)
     else if (item?.type === 'update' && isText(item.unified_diff)) {
       let blocks
@@ -963,7 +981,8 @@ function makeSessionReader({ root = '', label = '' } = {}) {
         continue
       const target = req?.target || (active ??= turn(row.promptId, row.timestamp))
       if (r.type === 'create' && r.originalFile === null && isText(r.content)) {
-        add(target, r.filePath, { before: null, after: r.content }, line, row.cwd)
+        // A Write to a pre-existing empty file can produce this exact receipt.
+        add(target, r.filePath, { unverifiedAdd: true, after: r.content }, line, row.cwd)
       } else if (r.type === 'update' && isText(r.originalFile) && isText(r.content)) {
         add(target, r.filePath, { before: r.originalFile, after: r.content }, line, row.cwd)
       } else if (isText(r.oldString) && isText(r.newString) && r.oldString && isText(r.originalFile) &&
@@ -1012,6 +1031,7 @@ function makeSessionReader({ root = '', label = '' } = {}) {
       if (!r?.filePath || !isText(r.newContent) || !(isText(r.originalContent) || r.isNewFile === true)) {
         warn('unavailable'); continue
       }
+      if (r.isNewFile === true && r.originalContent) { warn('unavailable'); continue }
       const before = r.isNewFile === true ? null : r.originalContent
       add(active ??= turn(null, row.timestamp), r.filePath, { before, after: r.newContent }, line)
     }
@@ -1127,6 +1147,10 @@ function parseOpenCode(messages, { turn, add, warn, once, commands }) {
       for (const file of files) {
         if (!file?.file || file.movePath || file.more) { warn('unsupported'); continue }
         if (isText(file.before) && isText(file.after)) {
+          if (file.status === 'added' && file.before || file.status === 'deleted' && file.after) {
+            warn('unavailable')
+            continue
+          }
           add(target, file.file, { before: file.status === 'added' ? null : file.before,
             after: file.status === 'deleted' ? null : file.after }, i + 1)
           continue
@@ -1189,18 +1213,12 @@ function anchored(lines, h, body) {
   return match < 0 ? match : match + h.left.length
 }
 
-// A later edit can hide one of two identical post-images. With a partial
-// patch we cannot distinguish that from the remaining, unrelated copy.
-// Look for repeated context even when the lines *inside* it now differ.
+// A later edit can hide one of two identical post-images. If both context
+// anchors recur, the other region might have changed length or moved.
 function repeatedContext(lines, h) {
   if (!h.left.length && !h.right.length) return false
-  let count = 0
-  for (let i = h.left.length; i + h.now.length + h.right.length <= lines.length; i++) {
-    if (!h.left.every((s,k) => lines[i - h.left.length + k] === s)) continue
-    if (!h.right.every((s,k) => lines[i + h.now.length + k] === s)) continue
-    if (++count > 1) return true
-  }
-  return false
+  return (!h.left.length || uniqueMatch(lines, h.left) === -2) &&
+    (!h.right.length || uniqueMatch(lines, h.right) === -2)
 }
 
 // Translate a span on the post-agent version to today's file. Treat insertions
@@ -1217,29 +1235,34 @@ function mappedPosition(h, later) {
   return start + shift
 }
 
-function locate(h, lines, later) {
+function locate(h, lines, later, recorded) {
   if (later && !later.length) return { pos: h.j }
   const pos = anchored(lines, h, h.now)
   const restored = anchored(lines, h, h.old)
   if (pos === -2) return { reason: 'ambiguous' }
   if (restored >= 0 && pos < 0) return { reason: 'already' }
+  if (pos >= 0 && repeatedContext(lines, h)) return { reason: 'ambiguous' }
+  // Text may have been restored in a different location. Re-inserting it
+  // can silently duplicate a helper, import or entire paragraph.
+  if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
   if (later) {
+    if (anchored(recorded, h, h.now) !== h.j) return { reason: 'ambiguous' }
+    if (h.old.length && uniqueMatch(lines, h.old) !== -1 && uniqueMatch(recorded, h.old) === -1)
+      return { reason: 'ambiguous' }
     const mapped = mappedPosition(h, later)
     if (mapped < 0) return { reason: 'overlap' }
     if (pos >= 0) return mapped === pos ? { pos } : { reason: 'ambiguous' }
     // A neighbour changed, but the complete recorded file still provides a
     // base for a three-way check. Also require unique, identical changed lines.
-    if (h.now.length && uniqueMatch(lines, h.now) === mapped) return { pos: mapped }
+    if (h.now.length && uniqueMatch(lines, h.now) === mapped && uniqueMatch(recorded, h.now) === h.j)
+      return { pos: mapped }
     return { reason: 'overlap' }
   }
   if (pos < 0) return { reason: 'overlap' }
-  if (repeatedContext(lines,h)) return { reason: 'ambiguous' }
   if (!h.left.length && !h.right.length && !(pos === 0 && lines.length === h.now.length && h.j === 0))
     return { reason: 'noContext' }
   if (!h.now.length && (!h.left.length || !h.right.length)) return { reason: 'noContext' }
   if (restored >= 0 && restored !== pos) return { reason: 'ambiguous' }
-  // A deletion must not insert a second copy of the same removed text.
-  if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
   return { pos }
 }
 
@@ -1254,6 +1277,7 @@ function reverseStep(edit, live, skip, remove, budget) {
     const selected = !skip.has(key) && !reason
     return { text: selected ? proposed : live, actions: [action(key, edit.line, h, reason, selected, 0)] }
   }
+  if (edit.unverifiedAdd) return whole('unverifiedAdd')
   if (edit.before === null) {
     if (live === undefined) return whole('unloaded')
     if (live === null) return whole('already')
@@ -1278,12 +1302,13 @@ function reverseStep(edit, live, skip, remove, budget) {
   const lines = kmLines(asLF(live))
   // Bound scan work even with many tiny overlapping hunks in hostile logs.
   const same = full && asLF(live) === asLF(edit.after)
-  budget.units -= lines.length * (same ? 1 : blocks.length)
+  const recorded = full && !same ? kmLines(asLF(edit.after)) : null
+  budget.units -= Math.max(lines.length, recorded?.length || 0) * (same ? 1 : blocks.length)
   if (budget.units < 0) return stop('complex')
-  const later = full ? (same ? [] : differences(kmLines(asLF(edit.after)), lines)) : null
+  const later = full ? (same ? [] : differences(recorded, lines)) : null
   const actions = blocks.map((h, i) => {
     const id = edit.id + ':' + i
-    const { pos, reason = '' } = locate(h, lines, later)
+    const { pos, reason = '' } = locate(h, lines, later, recorded)
     return action(id, edit.line, h, reason, !skip.has(id), pos)
   })
   const usable = actions.filter(a => !a.reason)
@@ -1312,7 +1337,7 @@ function reverseStep(edit, live, skip, remove, budget) {
 
 // files.get(path): string = actual bytes decoded as UTF-8, null = confirmed
 // missing, undefined = not loaded. Never infer absence from a missing upload.
-function planTurn(turn, files, { skip = new Set(), remove = new Set() } = {}) {
+function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadable = new Set() } = {}) {
   const grouped = new Map(), budget = { units: 8_000_000 }
   for (const edit of turn.edits) {
     if (!safePath(edit.path)) throw new Error('unsafe')
@@ -1322,15 +1347,22 @@ function planTurn(turn, files, { skip = new Set(), remove = new Set() } = {}) {
   if (uniquePaths(grouped.keys()).size) throw new Error('collision')
   const output = []
   for (const [path, edits] of grouped) {
-    const current = files.get(path)
+    const current = unreadable.has(path) ? undefined : files.get(path)
     if (current != null && !checkedText(current)) throw new Error('textLimit')
     if (edits.length > limits.editsPerFile) throw new Error('logLimit')
-    let proposed = current
+    let proposed = current, separated = false
     const actions = []
     // Reverse chronologically so A→B→C in one turn unwinds C→B→A.
     for (let i = edits.length - 1; i >= 0; i--) {
-      const step = reverseStep(edits[i], proposed, skip, remove, budget)
-      proposed = step.text
+      const edit = edits[i]
+      // A recreated file can share lines with the earlier file at this path.
+      // Do not apply old edits across a held creation or replacement.
+      const step = reverseStep(edit, separated ? undefined : proposed, skip, remove, budget)
+      if (separated) for (const a of step.actions) a.reason = 'boundary'
+      if (unreadable.has(path)) for (const a of step.actions) a.reason = 'readFailed'
+      if (!separated) proposed = step.text
+      if (edit.unverifiedAdd || (edit.before === null || edit.after === null) &&
+          !step.actions[0].selected && step.actions[0].reason !== 'already') separated = true
       actions.unshift(...step.actions)
     }
     const patch = current !== proposed ? filePatch(path, current, proposed) : ''
@@ -1772,6 +1804,8 @@ function why(reason) {
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
     already: ['Already matches the earlier text.', '已与原内容一致。'],
     held: ['Created in this turn. Removal is off by default.', '本轮新建，默认保留。'],
+    unverifiedAdd: ['An existing file may have been overwritten. Deletion is blocked. You can save the logged copy.', '这条新增记录也可能来自覆盖已有文件。已禁止删除，可下载日志中的副本。'],
+    boundary: ['This earlier change may belong to a different file at the same path. Left untouched.', '同一路径的文件可能已被替换，已保留较早的改动。'],
     changedCreation: ['This new file changed later. Removal blocked.', '新文件后来又被修改，已禁止移除。'],
     recreated: ['Another file now occupies this path. Kept it.', '同一路径已有其他内容，已保留。'],
     unloaded: ['Load the current file to compare.', '请载入当前文件进行比较。'],
@@ -1790,7 +1824,8 @@ function why(reason) {
     shell: ['Shell calls excluded. They may have changed files.', '未分析的终端调用可能也改动了文件。'],
     history: ['History rewrites present. Check turn order.', '检测到历史重写，请核对轮次。'],
     fileRead: ['Unreadable, linked or oversized files skipped', '已跳过无法读取、链接或超限文件'],
-    collision: ['Two paths differ only in case or Unicode form. Resolve them first.', '路径仅大小写或 Unicode 形式不同，请先消除歧义。'],
+    readFailed: ['This file could not be read. Retry with an accessible UTF-8 file within the size limits.', '未能读取此文件。请核对访问权限、文件大小和 UTF-8 编码后重新载入。'],
+    collision: ['File and folder names conflict. Check case and Unicode forms.', '文件或目录路径冲突。请检查大小写和 Unicode 形式。'],
     textLimit: ['Use a valid UTF-8 file under 2 MiB and 60,000 lines.', '请选择 2 MiB、60,000 行以内的 UTF-8 文件。'],
     logLimit: ['This input is too large. Try a shorter session or smaller patch.', '输入过大，请选择较短的会话或较小的补丁。'],
     mixedLog: ['This file mixes session formats or locations. Open one at a time.', '包含多种会话格式或目录，请分开导入。'],
@@ -1806,13 +1841,13 @@ function why(reason) {
 function codeLine(text, type = ' ') {
   const raw = text.endsWith('\n') ? text.slice(0, -1).replace(/\r$/, '') : text
   return '<span class="code-row ' + (type === '+' ? 'plus' : type === '-' ? 'minus' : '') +
-    '"><i>' + esc(type) + '</i><span>' + esc(raw.slice(0, 1600)) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
+    '"><i>' + esc(type) + '</i><span>' + esc(displayText(raw.slice(0, 1600))) + (raw.length > 1600 ? ' …' : '') + '</span></span>'
 }
 function renderPatch(patch) {
   const lines = patch.split('\n')
   return '<pre class="patch" dir="ltr" tabindex="0">' + lines.slice(0, 1000).map(line => {
     if (/^(\+\+\+ |--- |diff --git |@@ |new file |deleted file |\\ )/.test(line))
-      return '<span class="patch-head">' + esc(line.slice(0,1600)) + '</span>'
+      return '<span class="patch-head">' + esc(displayText(line.slice(0,1600))) + '</span>'
     return codeLine(line.slice(1), line[0] || ' ')
   }).join('') + (lines.length > 1000 ? esc(why('truncated')) : '') + '</pre>'
 }
@@ -2164,7 +2199,8 @@ function getReview(session, files = new Map(), turnNumber) {
   }
   stopMotion()
   if (modal.open) modal.close()
-  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(), remove: new Set(), seen: new Set() }
+  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(), remove: new Set(),
+    seen: new Set(), unreadable: new Set(session.unreadable) }
   renderShell()
   renderReview()
   window.scrollTo(0,0)
@@ -2217,28 +2253,43 @@ async function attach(files, single) {
   const state = review
   const names = new Set(state.session.turns.flatMap(t => t.edits.map(e => e.path)))
   const selectedPath = state.plan.files[state.file].path
-  const next = new Map(state.files)
+  const next = single ? new Map(state.files) : new Map()
+  const unreadable = single ? new Set(state.unreadable) : new Set()
   busy = true
   try {
-    let matched = 0
     if (single && files[0].name !== selectedPath.split('/').at(-1)) throw new Error('noFiles')
+    if (single) next.delete(selectedPath)
+    const incoming = new Map()
     for (const file of files) {
       const filePath = single ? selectedPath : file.webkitRelativePath.split('/').slice(1).join('/')
       if (!names.has(filePath)) continue
-      if (file.size > limits.text) throw new Error('textLimit')
-      next.set(filePath, decodeText(await file.arrayBuffer()))
-      if ([...next.values()].reduce((n,s) => n + (s?.length || 0),0) > limits.totalText) throw new Error('logLimit')
-      matched++
+      incoming.set(filePath, incoming.has(filePath) ? null : file)
     }
-    if (!matched) throw new Error('noFiles')
+    const encoder = new TextEncoder()
+    let bytes = 0, matched = 0
+    for (const text of next.values()) if (text) bytes += encoder.encode(text).length
+    for (const [path,file] of incoming) {
+      if (state !== review) return
+      try {
+        if (!file || file.size > limits.text || bytes + file.size > limits.totalText) throw new Error('textLimit')
+        const contents = await file.arrayBuffer()
+        if (contents.byteLength !== file.size) throw new Error('readFailed')
+        next.set(path,decodeText(contents))
+        unreadable.delete(path)
+        bytes += file.size
+        matched++
+      } catch { unreadable.add(path) }
+    }
     if (state !== review) return
-    if (!single) {
-      const matchedPaths = new Set(Array.from(files, f => f.webkitRelativePath.split('/').slice(1).join('/')))
-      for (const key of next.keys()) if (!matchedPaths.has(key)) next.delete(key)
-    }
+    // Folder selection replaces the previous project, including on partial
+    // failure. Never export a mixture of fresh files and stale copies.
+    state.unreadable = unreadable
+    if (unreadable.size) state.session.warnings.fileRead = unreadable.size
+    else delete state.session.warnings.fileRead
     state.files = next; state.remove.clear(); state.seen.clear()
     renderReview()
-    notice(quantity(matched,'file loaded','files loaded','个文件已载入'))
+    notice(!incoming.size ? why('noFiles') : quantity(matched,'file loaded','files loaded','个文件已载入') +
+      (matched < incoming.size ? ' · ' + quantity(incoming.size-matched,'skipped','skipped','个已跳过') : ''))
   } catch (e) { problem(why(e.message)) } finally { busy = false }
 }
 function renderReview() {
@@ -2274,10 +2325,10 @@ function renderReview() {
   let body = ''
   if (!isLoaded) body += '<div class="attach-note"><strong>' +
     L('Compare with the current file','请比对当前文件') + '</strong><p>' +
-    L('Only recorded changes are visible. Load the current version to check for later edits.',
-      '当前仅显示有记录的改动。载入现有版本才能检查后续修改。') +
+    (r.unreadable.has(f.path) ? why('readFailed') : L('Only recorded changes are visible. Load the current version to check for later edits.',
+      '当前仅显示有记录的改动。载入现有版本才能检查后续修改。')) +
     '</p><div class="tool-row">' + button('current',icon('open')+L('Choose current file','选择当前文件'),'btn') +
-    (f.edits.at(-1).after === null ? button('missing',L('This path is missing','确认这个文件已不存在'),'btn'):'') +
+    (!r.unreadable.has(f.path) && f.edits.at(-1).after === null ? button('missing',L('This path is missing','确认这个文件已不存在'),'btn'):'') +
     '</div></div>'
   if (r.tab === 'blocks') {
     const changeable = f.actions.filter(a => !a.reason)
@@ -2314,7 +2365,7 @@ function renderReview() {
   } else if (r.tab === 'result' || r.tab === 'live') {
     const content = r.tab === 'live' ? f.current : f.proposed
     body += typeof content === 'string' ?
-      '<pre class="patch result" tabindex="0">' + esc(content.slice(0,150000)) +
+      '<pre class="patch result" tabindex="0">' + esc(displayText(content.slice(0,150000))) +
       (content.length>150000 ? '\n… '+esc(why('truncated')) : '') + '</pre>' :
       '<p class="empty">' + L('No output file.','无输出文件。') + '</p>'
   } else body += f.patch ? renderPatch(f.patch) : '<p class="empty">' +
@@ -2357,6 +2408,9 @@ function exportDialog() {
     (unvisited ? '<p class="caution">' + quantity(unvisited,'changed file not yet viewed','changed files not yet viewed','个改动文件尚未查看') + '</p>' : '') +
     (removing.length ? '<p class="caution">' + icon('warn')+L('Removes ','将移除 ') +
       esc(removing.map(f=>f.path).join(', ')) + '</p>' : '') +
+    (displayText(p.patch) !== p.patch ? '<p class="caution">' +
+      L('Controls are shown as ⟦U+…⟧. Copies and downloads retain the actual characters.',
+      '预览中控制字符显示为 ⟦U+…⟧。复制和下载仍会保留实际字符。') + '</p>' : '') +
     '<div class="export-diff">'+renderPatch(p.patch)+'</div>' +
     '<div class="dialog-buttons">' + button('copyPatch',icon('copy',15)+L('Copy','复制'),'btn') +
     button('savePatch',icon('download',16)+'undo.patch','btn') +
@@ -2394,6 +2448,7 @@ async function copyText(text,button) {
 }
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
+  if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
   switch (key) {
     case 'open': return importDialog()
     case 'paste': return importDialog(true)

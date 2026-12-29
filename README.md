@@ -40,7 +40,7 @@ On Windows, use your profile folder for ~. Locations and fields vary by version.
 **KeepMine writes nothing to your project or Git index.** It shows the reverse of one recorded turn, with switches for individual changes. Export a patch, or a ZIP containing the proposed files, patch and review manifest. Inspect the complete diff. A ZIP contains only changed files and is not a backup.
 
 - Full versions use a three-way comparison. For partial patches the tool looks for an exact, unique match and checks the surrounding lines. Repeated edits unwind last to first.
-- Overlaps, ambiguous matches, unreadable files and uncertain deletions are held. Newly created files are kept unless you explicitly include their removal and their text still matches.
+- Overlaps, ambiguous matches, unreadable files and uncertain deletions are held. Newly created files are kept unless you explicitly include their removal and their text still matches. Codex add and Claude Code create can describe [writes to existing files](SECURITY.md#a-creation-record-can-be-misleading), so KeepMine blocks removal from those records.
 - A missing upload never implies deletion. When the log contains a full copy, you can download it separately even without the current file.
 - Unlogged writes, shell effects, moves, binary files and remote state may be missing. A clean textual inverse can still break code. Inspect and test it.
 

@@ -17,7 +17,7 @@ export function rootName(raw) {
 
 export function safePath(raw) {
   if (!raw || typeof raw !== 'string' || raw.length > 1024 ||
-      /[\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>:"|?*\\]/.test(raw) ||
+      /[\x00-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff<>:"|?*\\]/.test(raw) ||
       !raw.isWellFormed?.() && /[\ud800-\udfff]/u.test(raw)) return false
   const parts = raw.split('/')
   if (parts.length > 60) return false
@@ -69,10 +69,25 @@ export function uniquePaths(paths) {
     }
     names.set(key, p)
   }
+  // A path cannot be a file and also a directory containing another
+  // exported file. Check either arrival order and case-insensitive systems.
+  for (const [key,path] of names) {
+    for (let i=key.indexOf('/'); i>=0; i=key.indexOf('/',i+1)) {
+      const parent = names.get(key.slice(0,i))
+      if (parent) { ambiguous.add(path); ambiguous.add(parent) }
+    }
+  }
   return ambiguous
 }
 
 export function plainLabel(value, max = 100) {
   return typeof value === 'string' ?
-    value.replace(/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max) : ''
+    value.replace(/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max) : ''
+}
+
+// Keep the actual bytes for patch downloads. Make directional overrides
+// and non-printing controls visible in previews and terminal output.
+export function displayText(value) {
+  return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]|\r(?!\n)/g,
+    s => '⟦U+' + s.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟧')
 }

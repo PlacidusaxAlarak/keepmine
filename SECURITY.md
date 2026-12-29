@@ -25,6 +25,12 @@ KeepMine is a local review tool. It never applies changes to your working direct
 
 Format support is field-based. New tool versions may omit or change records. Codex CLI 0.177.4, Claude Code 2.1.347, Gemini CLI 0.74.1 and OpenCode 2.7.0 were exercised in isolated test directories with canned local API responses. Each client modified an existing text file and created a new one in a single turn. KeepMine applied no changes. The resulting inverse patches were tested separately with Git in disposable copies. This does not constitute certification by those projects.
 
+### A creation record can be misleading
+
+In isolated client tests we pre-created a file, then requested a write to the same path. Codex CLI 0.177.4 recorded an add after overwriting nonempty text. Claude Code 2.1.347 recorded a create after writing to an existing empty file. The same fields appeared for a genuinely new file. Starting with 1.1.1, neither type of record can authorize a deletion in KeepMine. The recorded after-image is still available as a separate download. Recheck deletion proposals made with older releases.
+
+Gemini CLI 0.74.1 and OpenCode 2.7.0 distinguished the existing file from a new one in our tests, including an empty file. For supported creation records with that distinction, removal still requires an exact text match and a separate user decision. Review the actual path and its history first.
+
 The matcher is conservative. For a known full result it computes a line-based three-way inverse. For partial diffs it requires exact line and context anchors. It cannot identify authors, determine intent or verify semantic dependencies. Two edits that produce identical text are indistinguishable. It may hold a safe change, and a text match alone can be misleading. A failed tool call can also persist only part of its intended changes.
 
 Current bounds include 512 MiB per .jsonl file (4,194,304 UTF-16 units per line, up to 100,000 records), 64 MiB for other session formats, 2 MiB and at most 60,000 lines per UTF-8 project file, 500 referenced paths, 2,000 edit records and 100 records per file per turn. Additional limits bound comparison work. Mixed line endings, NUL bytes and unsupported paths may be skipped. The code checks for text changes, not permissions, ownership, symlinks, file modes or ACLs. ZIPs contain plain files, never a complete project backup.

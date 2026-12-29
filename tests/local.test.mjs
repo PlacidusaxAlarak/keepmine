@@ -82,7 +82,21 @@ test('symlinks, hard links and private inputs are never treated as missing', {sk
   const files = loadWorkspace(root,s)
   assert.equal(files.size,0)
   assert.equal(s.warnings.fileRead,5)
+  assert.deepEqual(s.unreadable,names)
   assert.equal(projectFile(root,'sub/new.txt'),null)
+})
+test('a binary or unreadable path is identified in the CLI and never treated as deleted', t => {
+  const {tmp,root}=sandbox(t)
+  const changes={'gone.txt':{type:'delete',content:'earlier\n'},'should-stay.txt':{type:'delete',content:'old\n'}}
+  const log=join(tmp,'turn.jsonl')
+  writeFileSync(log,JSON.stringify({type:'event_msg',payload:{type:'patch_apply_end',success:true,changes}}))
+  writeFileSync(join(root,'should-stay.txt'),Buffer.from([0xff]))
+  const r=cli('--root',root,'--session',log,'--json')
+  assert.equal(r.status,0,r.stderr)
+  const receipt=JSON.parse(r.stdout)
+  assert.equal(receipt.warnings.fileRead,1)
+  assert.deepEqual(receipt.files.map(x=>x.action),['restore','unchanged'])
+  assert.equal(receipt.files[1].blocks[0].state,'readFailed')
 })
 test('script-like filenames, prompts and file data cannot end the embedded JSON', () => {
   const marker = '<script id="local-data" type="application/json">null</script>'

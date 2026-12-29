@@ -147,6 +147,61 @@ def check(browser):
         p.close()
     assert not errors,errors
 
+def folder_check(browser):
+    """Unreadable files and Codex add records must never produce removals."""
+    p=browser.new_page(locale='en-US',reduced_motion='reduce')
+    p.set_default_timeout(7000)
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(PAGE+'#open')
+    click(p,'paste')
+    changes={
+        'kept.txt':{'type':'update','unified_diff':'@@ -1 +1 @@\n-early\n+latest\n'},
+        'large.txt':{'type':'delete','content':'older copy\n'},
+        'bin.txt':{'type':'delete','content':'old\n'},
+        'ambiguous.txt':{'type':'add','content':'identical\n'}
+    }
+    p.fill('#paste',json.dumps({'type':'event_msg','payload':{
+        'type':'patch_apply_end','success':True,'changes':changes}}))
+    click(p,'readPaste')
+    with tempfile.TemporaryDirectory() as root:
+        home=Path(root)
+        (home/'kept.txt').write_bytes(b'latest\n')
+        (home/'ambiguous.txt').write_bytes(b'identical\n')
+        (home/'large.txt').write_bytes(b'q'*(2097152+1))
+        (home/'bin.txt').write_bytes(b'\xff\xff')
+        p.locator('#folder').set_input_files(home)
+        p.wait_for_selector('[data-act=export]:enabled')
+        for name in ['large.txt','bin.txt']:
+            p.locator('.row-file',has_text=name).click()
+            assert 'could not be read' in p.locator('.attach-note').inner_text()
+            assert p.locator('button[data-act=missing]').count()==0
+        p.locator('.row-file',has_text='ambiguous.txt').click()
+        assert 'overwritten' in p.locator('.block-note').inner_text()
+        assert p.locator('button[data-act=remove]').count()==0
+        click(p,'export')
+        with zipfile.ZipFile(io.BytesIO(downloaded(p,'zip'))) as z:
+            assert set(z.namelist())=={'files/kept.txt','undo.patch','review.json'}
+            assert z.read('files/kept.txt')==b'early\n'
+            receipt=json.loads(z.read('review.json'))
+            assert receipt['warnings']['fileRead']==2
+            assert [entry['blocks'][0]['state'] for entry in receipt['files']]==[
+                'selected','readFailed','readFailed','unverifiedAdd']
+        click(p,'close')
+        # The only applicable file becomes unreadable. A folder reload must
+        # remove its previous in-memory copy and disable export.
+        (home/'kept.txt').write_bytes(b'\x00')
+        p.locator('#folder').set_input_files(home)
+        p.wait_for_selector('[data-act=export]:disabled')
+        p.locator('.row-file',has_text='kept.txt').click()
+        assert 'could not be read' in p.locator('.attach-note').inner_text()
+        (home/'kept.txt').write_bytes(b'latest\n')
+        p.locator('#current').set_input_files(home/'kept.txt')
+        p.wait_for_selector('[data-act=export]:enabled')
+        assert p.locator('.select-block.on').count()==1
+    p.close()
+    assert not errors,errors
+
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
     try:
@@ -173,6 +228,7 @@ if __name__=='__main__':
             try:
                 print(name,b.version,flush=True)
                 check(b)
+                folder_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:

@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
 import { planTurn } from '../src/engine.mjs'
+import { displayText } from '../src/common.mjs'
 import { discover, embed, loadWorkspace, readSessionFile, sameProject, serveOnce, verifyReview } from '../src/local.mjs'
 import { receipt } from '../src/archive.mjs'
 
@@ -80,14 +81,17 @@ async function main() {
     session.turns.find(t => String(t.number) === args.turn)
   if (!turn) throw new Error('No matching turn with edits. See --list.')
   const plain = args.patch || args.json
-  const files = loadWorkspace(root, plain ? { ...session, turns: [turn] } : session)
+  const workspace = plain ? { ...session, turns: [turn] } : session
+  const files = loadWorkspace(root, workspace)
   if (plain) {
-    const plan = planTurn(turn, files)
+    const plan = planTurn(turn, files, { unreadable:new Set(workspace.unreadable) })
     if (args.json) return console.log(JSON.stringify(receipt(session,turn,plan),null,2))
     console.error(session.source + ' · turn ' + turn.number + ' · ' + plan.changed +
       ' file(s) in patch · ' + plan.blocked + ' held · ' + plan.already + ' already undone')
     if (Object.keys(session.warnings).length) console.error('Coverage notes: '+JSON.stringify(session.warnings))
     if (plan.blocked) console.error('Review held items in the browser or with --json. The patch can be partial.')
+    if (process.stdout.isTTY && displayText(plan.patch) !== plan.patch)
+      throw new Error('Patch contains display controls. Use the browser preview or redirect stdout to a file for inspection.')
     process.stdout.write(plan.patch)
     if (plan.blocked || !plan.patch) process.exitCode = 2
     return
@@ -98,6 +102,6 @@ async function main() {
   if (!args['no-open']) browser(url)
 }
 main().catch(error => {
-  console.error('KeepMine: ' + String(error.message).replace(/[\x00-\x1f\x7f-\x9f]/g,' '))
+  console.error('KeepMine: ' + displayText(String(error.message)).replace(/[\r\n\t]/g,' '))
   process.exitCode = 1
 })

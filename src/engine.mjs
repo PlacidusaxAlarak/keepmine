@@ -29,18 +29,12 @@ function anchored(lines, h, body) {
   return match < 0 ? match : match + h.left.length
 }
 
-// A later edit can hide one of two identical post-images. With a partial
-// patch we cannot distinguish that from the remaining, unrelated copy.
-// Look for repeated context even when the lines *inside* it now differ.
+// A later edit can hide one of two identical post-images. If both context
+// anchors recur, the other region might have changed length or moved.
 function repeatedContext(lines, h) {
   if (!h.left.length && !h.right.length) return false
-  let count = 0
-  for (let i = h.left.length; i + h.now.length + h.right.length <= lines.length; i++) {
-    if (!h.left.every((s,k) => lines[i - h.left.length + k] === s)) continue
-    if (!h.right.every((s,k) => lines[i + h.now.length + k] === s)) continue
-    if (++count > 1) return true
-  }
-  return false
+  return (!h.left.length || uniqueMatch(lines, h.left) === -2) &&
+    (!h.right.length || uniqueMatch(lines, h.right) === -2)
 }
 
 // Translate a span on the post-agent version to today's file. Treat insertions
@@ -57,29 +51,34 @@ function mappedPosition(h, later) {
   return start + shift
 }
 
-function locate(h, lines, later) {
+function locate(h, lines, later, recorded) {
   if (later && !later.length) return { pos: h.j }
   const pos = anchored(lines, h, h.now)
   const restored = anchored(lines, h, h.old)
   if (pos === -2) return { reason: 'ambiguous' }
   if (restored >= 0 && pos < 0) return { reason: 'already' }
+  if (pos >= 0 && repeatedContext(lines, h)) return { reason: 'ambiguous' }
+  // Text may have been restored in a different location. Re-inserting it
+  // can silently duplicate a helper, import or entire paragraph.
+  if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
   if (later) {
+    if (anchored(recorded, h, h.now) !== h.j) return { reason: 'ambiguous' }
+    if (h.old.length && uniqueMatch(lines, h.old) !== -1 && uniqueMatch(recorded, h.old) === -1)
+      return { reason: 'ambiguous' }
     const mapped = mappedPosition(h, later)
     if (mapped < 0) return { reason: 'overlap' }
     if (pos >= 0) return mapped === pos ? { pos } : { reason: 'ambiguous' }
     // A neighbour changed, but the complete recorded file still provides a
     // base for a three-way check. Also require unique, identical changed lines.
-    if (h.now.length && uniqueMatch(lines, h.now) === mapped) return { pos: mapped }
+    if (h.now.length && uniqueMatch(lines, h.now) === mapped && uniqueMatch(recorded, h.now) === h.j)
+      return { pos: mapped }
     return { reason: 'overlap' }
   }
   if (pos < 0) return { reason: 'overlap' }
-  if (repeatedContext(lines,h)) return { reason: 'ambiguous' }
   if (!h.left.length && !h.right.length && !(pos === 0 && lines.length === h.now.length && h.j === 0))
     return { reason: 'noContext' }
   if (!h.now.length && (!h.left.length || !h.right.length)) return { reason: 'noContext' }
   if (restored >= 0 && restored !== pos) return { reason: 'ambiguous' }
-  // A deletion must not insert a second copy of the same removed text.
-  if (!h.now.length && uniqueMatch(lines, h.old) !== -1) return { reason: 'ambiguous' }
   return { pos }
 }
 
@@ -94,6 +93,7 @@ function reverseStep(edit, live, skip, remove, budget) {
     const selected = !skip.has(key) && !reason
     return { text: selected ? proposed : live, actions: [action(key, edit.line, h, reason, selected, 0)] }
   }
+  if (edit.unverifiedAdd) return whole('unverifiedAdd')
   if (edit.before === null) {
     if (live === undefined) return whole('unloaded')
     if (live === null) return whole('already')
@@ -118,12 +118,13 @@ function reverseStep(edit, live, skip, remove, budget) {
   const lines = kmLines(asLF(live))
   // Bound scan work even with many tiny overlapping hunks in hostile logs.
   const same = full && asLF(live) === asLF(edit.after)
-  budget.units -= lines.length * (same ? 1 : blocks.length)
+  const recorded = full && !same ? kmLines(asLF(edit.after)) : null
+  budget.units -= Math.max(lines.length, recorded?.length || 0) * (same ? 1 : blocks.length)
   if (budget.units < 0) return stop('complex')
-  const later = full ? (same ? [] : differences(kmLines(asLF(edit.after)), lines)) : null
+  const later = full ? (same ? [] : differences(recorded, lines)) : null
   const actions = blocks.map((h, i) => {
     const id = edit.id + ':' + i
-    const { pos, reason = '' } = locate(h, lines, later)
+    const { pos, reason = '' } = locate(h, lines, later, recorded)
     return action(id, edit.line, h, reason, !skip.has(id), pos)
   })
   const usable = actions.filter(a => !a.reason)
@@ -152,7 +153,7 @@ function reverseStep(edit, live, skip, remove, budget) {
 
 // files.get(path): string = actual bytes decoded as UTF-8, null = confirmed
 // missing, undefined = not loaded. Never infer absence from a missing upload.
-export function planTurn(turn, files, { skip = new Set(), remove = new Set() } = {}) {
+export function planTurn(turn, files, { skip = new Set(), remove = new Set(), unreadable = new Set() } = {}) {
   const grouped = new Map(), budget = { units: 8_000_000 }
   for (const edit of turn.edits) {
     if (!safePath(edit.path)) throw new Error('unsafe')
@@ -162,15 +163,22 @@ export function planTurn(turn, files, { skip = new Set(), remove = new Set() } =
   if (uniquePaths(grouped.keys()).size) throw new Error('collision')
   const output = []
   for (const [path, edits] of grouped) {
-    const current = files.get(path)
+    const current = unreadable.has(path) ? undefined : files.get(path)
     if (current != null && !checkedText(current)) throw new Error('textLimit')
     if (edits.length > limits.editsPerFile) throw new Error('logLimit')
-    let proposed = current
+    let proposed = current, separated = false
     const actions = []
     // Reverse chronologically so A→B→C in one turn unwinds C→B→A.
     for (let i = edits.length - 1; i >= 0; i--) {
-      const step = reverseStep(edits[i], proposed, skip, remove, budget)
-      proposed = step.text
+      const edit = edits[i]
+      // A recreated file can share lines with the earlier file at this path.
+      // Do not apply old edits across a held creation or replacement.
+      const step = reverseStep(edit, separated ? undefined : proposed, skip, remove, budget)
+      if (separated) for (const a of step.actions) a.reason = 'boundary'
+      if (unreadable.has(path)) for (const a of step.actions) a.reason = 'readFailed'
+      if (!separated) proposed = step.text
+      if (edit.unverifiedAdd || (edit.before === null || edit.after === null) &&
+          !step.actions[0].selected && step.actions[0].reason !== 'already') separated = true
       actions.unshift(...step.actions)
     }
     const patch = current !== proposed ? filePatch(path, current, proposed) : ''
