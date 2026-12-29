@@ -7,8 +7,8 @@ import { Script } from 'node:vm'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const read = f => readFileSync(f, 'utf8').trimEnd()
 const marker = read('web/mark.svg')
-const pages = ['src/common','src/diff','src/unified','src/parse','src/engine','src/archive',
-  'web/coast','web/icons','web/copy','web/demo','web/versions','web/ui']
+const pages = ['src/common','src/diff','src/unified','src/parse','src/engine','src/archive','src/history',
+  'web/coast','web/icons','web/copy','web/demo','web/versions','web/finder','web/ui']
 const script = [
   "(() => { 'use strict';",
   'const MARK = ' + JSON.stringify(marker) + ';',

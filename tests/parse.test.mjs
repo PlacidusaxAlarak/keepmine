@@ -214,3 +214,43 @@ test('Codex add may be an overwrite and can never authorize deleting the path', 
     }
   }
 })
+
+function runTool(extra={}) {
+  return { type:'tool_use',sessionID:'ses_a',timestamp:1798537693283,
+    part:{type:'tool',tool:'edit',id:'tool',sessionID:'ses_a',
+      state:{ status:'completed',input:{path:'/studio/src/theme.js'},
+        metadata:{metadata:{files:[{file:'src/theme.js',status:'modified',patch:edit.unified_diff}]}},...extra }} }
+}
+test('OpenCode run JSONL uses completed per-tool changes and derives a consistent root',()=>{
+  const start={type:'step_start',sessionID:'ses_a',part:{type:'step-start'}}
+  const s=parseSession(log([start,runTool(),runTool()]))
+  assert.equal(s.source,'OpenCode')
+  assert.equal(s.root,'/studio')
+  assert.equal(s.turns[0].edits.length,1)
+  assert.equal(s.turns[0].edits[0].line,2)
+  assert.equal(s.turns[0].edits[0].path,'src/theme.js')
+  assert.equal(planTurn(s.turns[0],new Map([['src/theme.js','1\nB\n3\n']])).files[0].proposed,'1\n2\n3\n')
+  assert.equal(parseSession(log([runTool({status:'error'})])).turns.length,0)
+  assert.equal(parseSession(log([runTool({input:{path:'/studio/other.js'}})])).turns.length,0)
+  const partial=runTool()
+  partial.part.state.metadata.metadata.truncated=true
+  assert.equal(parseSession(log([partial])).turns.length,0)
+})
+test('OpenCode run streams never combine separate projects or runs',()=>{
+  const done={type:'step_finish',sessionID:'ses_a',part:{reason:'stop'}}
+  assert.throws(()=>parseSession(log([runTool(),done,runTool()])),/mixedLog/)
+  assert.throws(()=>parseSession(log([runTool(),{...runTool(),sessionID:'ses_b'}])),/mixedLog/)
+  assert.throws(()=>parseSession(log([runTool(),runTool({input:{path:'/other/src/theme.js'}})])),/mixedLog/)
+})
+test('existing empty files in OpenCode and Gemini remain present after undo',()=>{
+  const run=runTool()
+  run.part.state.metadata.metadata.files[0].patch='@@ -0,0 +1,1 @@\n+firefly\n'
+  const gemini={type:'gemini',toolCalls:[{name:'write_file',id:'g',status:'success',
+    resultDisplay:{filePath:'src/theme.js',isNewFile:false,originalContent:'',newContent:'firefly\n'}}]}
+  for (const input of [run,gemini]) {
+    const s=parseSession(log([input]))
+    const p=planTurn(s.turns[0],new Map([['src/theme.js','firefly\n']]),{remove:new Set(['1:0'])})
+    assert.equal(p.files[0].proposed,'')
+    assert.doesNotMatch(p.patch,/deleted file mode/)
+  }
+})

@@ -237,3 +237,35 @@ test('leave a re-created file intact even when it contains a match for an older 
     assert.equal(plan.files[0].actions[0].reason,'boundary')
   }
 })
+
+test('show current conflicting lines only between two unique anchors',()=>{
+  const diff='@@ -1,3 +1,3 @@\n start\n-old\n+new\n end\n'
+  const a=fromDiff(diff,'outside\nstart\nmine\nmore\nend\n')
+  assert.deepEqual(a.actions[0].excerpt,{start:2,lines:['mine\n','more\n']})
+  assert.equal(a.patch,'')
+  assert.equal(fromDiff(diff,'start\nstart\nmine\nend\n').actions[0].excerpt,undefined)
+  assert.equal(fromDiff(diff,'end\nmine\nstart\n').actions[0].excerpt,undefined)
+  assert.equal(fromDiff(diff,'start\n'+'mine\n'.repeat(101)+'end\n').actions[0].excerpt,undefined)
+  const before='start\nold\nend\n', after='start\nnew\nend\n'
+  const f=check(before,after,'start\nmanual\nend\n')
+  assert.deepEqual(f.actions[0].excerpt,{start:1,lines:['manual\n']})
+  const edits=[{id:1,path:'x',before,after},{id:2,path:'x',before:'start\nmanual\nend\n',after:'start\nlast\nend\n'}]
+  assert.equal(planTurn({edits},new Map([['x','start\nlast\nend\n']])).files[0].actions[0].excerpt,undefined)
+})
+test('per-file counts reflect selected net lines, including code that resembles patch headers',()=>{
+  const a=check('++ test\nblank\nsecond\n','-- test\nblank\nthird\n','-- test\nblank\nthird\n',
+    {skip:new Set(['1:1'])})
+  assert.equal(a.added,1)
+  assert.equal(a.removed,1)
+  assert.equal(check('one\n\ntwo',null,null).added,3)
+  assert.equal(check(null,'a\nb','a\nb',{remove:new Set(['1:0'])}).removed,2)
+})
+test('a path exceeding the per-file limit leaves other paths available for review',()=>{
+  const edits=Array.from({length:101},(_,i)=>({path:'x',id:i+1,before:String(i),after:String(i+1)}))
+  edits.push({path:'y',id:102,before:'old',after:'new'})
+  const plan=planTurn({edits},new Map([['x','101'],['y','new']]))
+  assert.equal(plan.files[0].actions[0].reason,'complex')
+  assert.equal(plan.files[0].patch,'')
+  assert.equal(plan.files[1].proposed,'old')
+  assert.equal(plan.blocked,1)
+})

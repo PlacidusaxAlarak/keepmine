@@ -1,5 +1,5 @@
 import { checkedText, limits, safePath, uniquePaths } from './common.mjs'
-import { asLF, blocksFromText, differences, filePatch, fileStyle, kmLines } from './diff.mjs'
+import { asLF, blocksFromText, differences, filePatch, fileStyle, kmLines, patchCounts } from './diff.mjs'
 
 // KMP returns the only exact match. -1 means absent and -2 ambiguous.
 // Do not "break ties" with recorded line numbers: a later edit may have moved it.
@@ -86,6 +86,17 @@ function action(id, line, h, reason, selected, pos) {
   return { id, line, block: h, reason, selected: !reason && selected, pos }
 }
 
+// For display only. Never use an approximate location to produce a patch.
+// Both exact anchors must be unique and ordered in the actual current file.
+function betweenAnchors(lines, h) {
+  if (!h.left.length || !h.right.length) return
+  const left = uniqueMatch(lines,h.left)
+  const end = uniqueMatch(lines,h.right)
+  const start = left + h.left.length
+  if (left < 0 || end < start || end - start > 100) return
+  return { start, lines:lines.slice(start,end) }
+}
+
 function reverseStep(edit, live, skip, remove, budget) {
   const key = edit.id + ':0'
   const whole = (reason, proposed = live) => {
@@ -125,7 +136,9 @@ function reverseStep(edit, live, skip, remove, budget) {
   const actions = blocks.map((h, i) => {
     const id = edit.id + ':' + i
     const { pos, reason = '' } = locate(h, lines, later, recorded)
-    return action(id, edit.line, h, reason, !skip.has(id), pos)
+    const a = action(id, edit.line, h, reason, !skip.has(id), pos)
+    if (reason === 'overlap') a.excerpt = betweenAnchors(lines,h)
+    return a
   })
   const usable = actions.filter(a => !a.reason)
   // Out-of-order hunks indicate a refactor or a forged/invalid patch.
@@ -165,7 +178,12 @@ export function planTurn(turn, files, { skip = new Set(), remove = new Set(), un
   for (const [path, edits] of grouped) {
     const current = unreadable.has(path) ? undefined : files.get(path)
     if (current != null && !checkedText(current)) throw new Error('textLimit')
-    if (edits.length > limits.editsPerFile) throw new Error('logLimit')
+    if (edits.length > limits.editsPerFile) {
+      const first=edits[0]
+      const blocked = action(first.id+':0',first.line,{ old:[], now:[] },'complex',false)
+      output.push({ path, current, proposed:current, edits, actions:[blocked], patch:'', ...patchCounts('') })
+      continue
+    }
     let proposed = current, separated = false
     const actions = []
     // Reverse chronologically so A→B→C in one turn unwinds C→B→A.
@@ -174,6 +192,9 @@ export function planTurn(turn, files, { skip = new Set(), remove = new Set(), un
       // A recreated file can share lines with the earlier file at this path.
       // Do not apply old edits across a held creation or replacement.
       const step = reverseStep(edit, separated ? undefined : proposed, skip, remove, budget)
+      // A later write may already have been unwound to an intermediate state.
+      // Such an excerpt would be misleading if labelled as the current file.
+      if (proposed !== current) for (const a of step.actions) delete a.excerpt
       if (separated) for (const a of step.actions) a.reason = 'boundary'
       if (unreadable.has(path)) for (const a of step.actions) a.reason = 'readFailed'
       if (!separated) proposed = step.text
@@ -182,7 +203,7 @@ export function planTurn(turn, files, { skip = new Set(), remove = new Set(), un
       actions.unshift(...step.actions)
     }
     const patch = current !== proposed ? filePatch(path, current, proposed) : ''
-    output.push({ path, current, proposed, edits, actions, patch })
+    output.push({ path, current, proposed, edits, actions, patch, ...patchCounts(patch) })
   }
   const all = output.flatMap(f => f.actions)
   return {

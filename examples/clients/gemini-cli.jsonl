@@ -1,0 +1,6 @@
+{"type":"user","content":[{"text":"<session_context>\n- **Workspace Directories:**\n  - /demo/studio\n</session_context>"}]}
+{"type":"user","timestamp":"2026-12-10T15:00:00Z","id":"q","content":[{"text":"Change night to sun and add a firefly."}]}
+{"type":"gemini","toolCalls":[{"id":"a","name":"replace","status":"success","resultDisplay":{"filePath":"/demo/studio/sunset.txt","originalContent":"a\nnight\nquiet\nz\n","newContent":"a\nsun\nquiet\nz\n","isNewFile":false}}]}
+{"type":"user","content":[{"functionResponse":{"id":"a","name":"replace"}}]}
+{"type":"gemini","toolCalls":[{"id":"b","name":"write_file","status":"success","resultDisplay":{"filePath":"/demo/studio/star.txt","originalContent":"","newContent":"firefly\n","isNewFile":true}}]}
+{"type":"user","content":[{"functionResponse":{"id":"b","name":"write_file"}}]}

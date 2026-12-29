@@ -103,6 +103,23 @@ function patchLine(prefix, line) {
   return prefix + line + (line.endsWith('\n') ? '' : '\n\\ No newline at end of file\n')
 }
 
+// Count the *proposed* net change for a single path. Source code can begin
+// with "++" or "--", so skip the header structurally, before the first hunk.
+export function patchCounts(patch) {
+  let added=0, removed=0
+  const header=patch.indexOf('\n@@ ')
+  if (header>=0) {
+    for (let offset=header+1; offset<patch.length;) {
+      if (patch[offset]==='+') added++
+      if (patch[offset]==='-') removed++
+      const end=patch.indexOf('\n',offset)
+      if (end<0) break
+      offset=end+1
+    }
+  }
+  return { added, removed }
+}
+
 // Output a worktree patch; no index, mode, rename or binary operations.
 export function filePatch(path, current, proposed) {
   if (current === proposed) return ''

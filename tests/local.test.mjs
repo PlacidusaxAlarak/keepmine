@@ -185,3 +185,26 @@ test('CLI streams a multi-chunk UTF-8 log and keeps the original line numbers',a
   assert.equal(s.turns[0].edits[0].line,44)
   assert.equal(s.turns[1].edits[0].line,48)
 })
+
+test('all five distributable client examples propose the same single edit by default',()=>{
+  const example=realpathSync('examples/clients')
+  const root=join(example,'workspace')
+  const expected=new Set(['Codex','Claude Code','Gemini CLI','OpenCode'])
+  const files=readdirSync(example).filter(f=>/\.jsonl?$/.test(f))
+  assert.equal(files.length,5)
+  const patches=new Set()
+  for(const file of files) {
+    const s=parseSession(readFileSync(join(example,file),'utf8'))
+    expected.delete(s.source)
+    assert.equal(s.root,'/demo/studio')
+    assert.equal(s.turns.length,1)
+    const p=planTurn(s.turns[0],loadWorkspace(root,s))
+    assert.equal(p.files.find(f=>f.path==='sunset.txt').proposed,'a\nnight\nquiet\nz\nhand-added\n')
+    assert.equal(p.files.find(f=>f.path==='star.txt').proposed,'firefly\n')
+    assert.equal(p.changed,1)
+    assert.equal(p.blocked,1)
+    patches.add(p.patch)
+  }
+  assert.equal(patches.size,1)
+  assert.equal(expected.size,0)
+})

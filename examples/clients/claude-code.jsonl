@@ -1,0 +1,5 @@
+{"type":"user","timestamp":"2026-12-10T15:00:00Z","cwd":"/demo/studio","promptId":"q","message":{"content":"Change night to sun and add a firefly."}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Edit"}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","is_error":false}]},"toolUseResult":{"filePath":"/demo/studio/sunset.txt","oldString":"night","newString":"sun","originalFile":"a\nnight\nquiet\nz\n","replaceAll":false}}
+{"type":"assistant","message":{"content":[{"type":"tool_use","id":"b","name":"Write"}]}}
+{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"b","is_error":false}]},"toolUseResult":{"filePath":"/demo/studio/star.txt","type":"create","originalFile":null,"content":"firefly\n"}}

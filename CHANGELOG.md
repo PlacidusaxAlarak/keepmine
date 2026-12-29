@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.0
+
+- Use `--recent` to find an earlier request by text, path, tool or local date across up to 12 matching sessions. Press **/** to search from an open review. Deselections are kept per turn. File removal must be confirmed again when changing turns.
+- Compare the current lines at a conflict when unique anchors surround them. See the number of lines added and removed by the proposed patch for each file.
+- Take the lighthouse example into the reviewer with the same selections and conflict state. [Try the overlapping edit](https://placidusaxalarak.github.io/keepmine/#conflict).
+- Open a saved JSON event stream from a single OpenCode run. Compare [five sample log formats](examples/clients/README.md) against the same workspace.
+- Improve keyboard navigation, accessible names and color contrast. Isolate an excessively edited file without blocking other paths in the turn.
+
 ## 1.1.1
 
 - Block deletion suggestions for Codex add and Claude Code create records. Either can refer to an existing path. Keep the logged copy available for download. Re-generate older proposals that include a deletion.

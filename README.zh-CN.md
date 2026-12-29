@@ -14,11 +14,17 @@ AI 先删掉了极光，下一轮加了一艘帆船，你最后画了一座灯�
 
 **浏览器。** [打开会话](https://placidusaxalarak.github.io/keepmine/?lang=zh#open)，选本地日志或 Git 补丁，再选择项目文件夹或逐个载入当前文件。无需账号、模型或预先安装钩子。内容只在本机内存里处理。敏感项目建议下载离线 HTML，用可信的浏览器环境打开。
 
-**命令行。** 需要 Node.js 20+ 和 Git。在项目根目录运行下面的命令。首次运行会从 GitHub 下载代码，之后在近期的本地 Codex、Claude Code 日志中查找工作目录匹配的会话。
+**只记得做过什么，忘了在哪次会话里？** 需要 Node.js 20+ 和 Git。在项目根目录运行下面的命令。首次运行会从 GitHub 下载代码。
 
 ~~~sh
-npx -y github:PlacidusaxAlarak/keepmine --latest
+npx -y github:PlacidusaxAlarak/keepmine --recent
 ~~~
+
+输入需求开头的几个字、文件路径、工具名或本地日期。工具在本机搜索同一项目的 Codex、Claude Code、Gemini CLI 记录，最多打开 12 份匹配的近期会话及其涉及的文件。路径命中后直接打开对应文件。按 **/** 再次搜索。
+
+只想先看清单可以用 `--recent --list`，输出轮次、时间和路径，不读项目文件、不打印提示词。想直接查看当前目录最近一份有改动的 Codex 或 Claude Code 日志，可以用 `--latest`。
+
+**查看冲突。** [打开有重叠改动的案例](https://placidusaxalarak.github.io/keepmine/?lang=zh#conflict)。助手把星星从 320 颗减到 18 颗，你后来改成了 88 颗。审阅页可以看到三个数字。点开「补丁」，只有恢复极光这一处改动。
 
 **没有日志。** 打开会话 → **直接比较三个版本**，提供修改前、AI 改动后、当前三个版本。也可以直接打开自己确认过的 Git 差异。
 
@@ -27,11 +33,11 @@ npx -y github:PlacidusaxAlarak/keepmine --latest
 | Codex | ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl | 已完成的 FileChange 或确认成功的 patch_apply_end |
 | Claude Code | ~/.claude/projects/&lt;项目&gt;/*.jsonl | 成功的 Edit、Write 结果中记录的文件内容或结构化补丁 |
 | Gemini CLI | ~/.gemini/tmp/&lt;项目&gt;/chats/session-* | 包含路径和修改前后内容的成功写入。绝对路径缺少工作目录时需填写项目原路径 |
-| OpenCode | 本地会话导出 JSON | 已完成工具的逐文件差异，支持新版和部分旧版格式 |
+| OpenCode | 本地导出 JSON 或单次 `opencode run --format json` 保存的输出 | 已完成工具的逐文件差异，支持新版和部分旧版格式 |
 | Git | 文本 .patch 或 .diff | 指定的标准 unified diff |
 | 其他编辑器 | 同一文件的三个版本 | 由你提供完整文本 |
 
-Windows 用户可将 ~ 换成用户主目录。不同版本记录的字段会有差异。JSONL 文件逐块读取，最大支持 512 MiB。
+Windows 用户可将 ~ 换成用户主目录。不同版本记录的字段会有差异。JSONL 文件逐块读取，最大支持 512 MiB。[用五份虚构日志测试各客户端格式](examples/clients/README.md)。
 
 ## 核对结果后再使用
 

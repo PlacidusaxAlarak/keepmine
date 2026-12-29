@@ -99,13 +99,19 @@ function cliDialog() {
   dialog(L('Run in your project','在项目目录中运行'), '<p>' +
     L('With Node.js 20+ and Git, open a terminal in your project root. The first run downloads the tool from GitHub.',
     '需要 Node.js 20+ 和 Git。在项目根目录打开终端，首次运行会从 GitHub 下载工具。') + '</p>' +
-    codeBox(COMMAND) + '<p>' + L('Search recent local Codex and Claude Code logs for this exact directory. Read only referenced files and open the review on 127.0.0.1.',
-      '在近期的本地 Codex 和 Claude Code 日志中匹配当前目录，仅比对引用的文件，在 127.0.0.1 打开预览。') +
+    codeBox(COMMAND + ' --recent') + '<p>' +
+    L('Search paths and request excerpts across up to 12 matching Codex, Claude Code and Gemini CLI sessions. Referenced files load locally on 127.0.0.1.',
+      '按文件名和需求片段，搜索同一项目最多 12 份 Codex、Claude Code 或 Gemini CLI 会话。只在本机读取相关文件，通过 127.0.0.1 打开。') +
+    '</p><b>' + L('Open the latest session','查看最近一次会话') + '</b>' +
+    codeBox(COMMAND + ' --latest') + '<p>' +
+    L('Open the most recent supported Codex or Claude Code session for this exact folder.',
+      '打开当前目录最近一份支持的 Codex 或 Claude Code 会话。') +
     '</p><b>' + L('Or specify one session','也可以指定一个会话') + '</b>' +
-    codeBox('npx -y github:PlacidusaxAlarak/keepmine --session ./session.jsonl') +
+    codeBox(COMMAND + ' --session ./session.jsonl') +
     '<div class="privacy-note">' + icon('lock') + L('No agent hooks. No repository writes.', '不安装钩子，不写入仓库。') + '</div>')
 }
-function getReview(session, files = new Map(), turnNumber) {
+function getReview(session, files = new Map(), turnNumber, recent, skipped) {
+  if (session===sample) session = { ...sample, warnings:{...sample.warnings} }
   const index = turnNumber === undefined ? session.turns.length - 1 : session.turns.findIndex(t => t.number === turnNumber)
   if (index < 0) {
     dialog(L('No supported edits','未找到支持的改动'), '<p>' +
@@ -116,11 +122,14 @@ function getReview(session, files = new Map(), turnNumber) {
   }
   stopMotion()
   if (modal.open) modal.close()
-  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(), remove: new Set(),
-    seen: new Set(), unreadable: new Set(session.unreadable) }
+  const catalog = [session,...(recent?.others || [])]
+  review = { session, files, index, file: 0, tab: 'blocks', skip: new Set(skipped), remove: new Set(),
+    seen: new Set(), recent, catalog, rows:indexTurns(catalog), drafts:new Map() }
+  updateReadable(review,new Set(recent?.unreadable || session.unreadable))
   renderShell()
   renderReview()
   window.scrollTo(0,0)
+  if (recent) findDialog()
 }
 function readSession(text, label = '') {
   const root = el('root')?.value.trim() || ''
@@ -168,7 +177,7 @@ function warnings(session) {
 async function attach(files, single) {
   if (!files.length || busy || !review) return
   const state = review
-  const names = new Set(state.session.turns.flatMap(t => t.edits.map(e => e.path)))
+  const names = new Set(state.rows.flatMap(row=>row.paths))
   const selectedPath = state.plan.files[state.file].path
   const next = single ? new Map(state.files) : new Map()
   const unreadable = single ? new Set(state.unreadable) : new Set()
@@ -200,9 +209,7 @@ async function attach(files, single) {
     if (state !== review) return
     // Folder selection replaces the previous project, including on partial
     // failure. Never export a mixture of fresh files and stale copies.
-    state.unreadable = unreadable
-    if (unreadable.size) state.session.warnings.fileRead = unreadable.size
-    else delete state.session.warnings.fileRead
+    updateReadable(state,unreadable)
     state.files = next; state.remove.clear(); state.seen.clear()
     renderReview()
     notice(!incoming.size ? why('noFiles') : quantity(matched,'file loaded','files loaded','个文件已载入') +
@@ -220,23 +227,28 @@ function renderReview() {
   const snapshot = [...f.edits].reverse().find(e => typeof e.after === 'string')
   const choices = s.turns.map((entry,i) => {
     const number = L('Turn ','第 ') + entry.number + L('',' 轮')
-    const date = entry.stamp ? ' · ' + entry.stamp.slice(0,16).replace('T',' ') : ''
+    const date = localTime(entry.stamp) ? ' · ' + localTime(entry.stamp) : ''
     return '<option value="' + i + '" ' + (r.index===i?'selected':'') + '>' +
       esc(number + ' · ' + (entry.title || entry.edits[0].path) + date) + '</option>'
   }).reverse().join('')
   const list = p.files.map((file,i) => {
     const blocked = file.actions.some(a => a.reason && a.reason!=='already')
+    const stats = !file.patch ? '' : '<span class="line-counts" title="' + L('Lines in the proposed patch','建议补丁行数') +
+      '"><span>+' + file.added + '</span><span>−' + file.removed + '</span></span>'
     return button('file','<span class="state-dot '+(blocked?'waiting':file.patch?'ready':'')+'"></span>' +
-      '<bdi>' + esc(file.path) + '</bdi>' + (r.seen.has(file.path)?icon('eye',13):''),
+      '<bdi>' + esc(file.path) + '</bdi>' + (r.seen.has(file.path)?icon('eye',13):'') + stats,
       'row-file ' + (i===r.file?'chosen-file':''), 'data-n="'+i+'" aria-pressed="'+(i===r.file)+'"')
   }).join('')
   const header = '<section class="desk-head"><div><div class="eyebrow">' + esc(s.source) +
+    (r.catalog.length>1 ? ' · ' + L('Session ','会话 ') + (r.catalog.indexOf(s)+1) : '') +
     ' <span>·</span> ' + L('Read-only review','只读审阅') + '</div><h1>' +
      L('Undo a turn','按轮次撤回') + '</h1></div><div class="tool-row">' +
     button('open',icon('open')+L('Switch session','切换会话'),'btn') +
     button('folder',icon('open')+L('Load project folder','载入项目文件夹'),'btn black') +
     '</div></section><div class="toolbar"><label for="turns">' + L('Edit history','修改历史') + '</label>' +
-    '<select id="turns" dir="auto">' + choices + '</select>' +
+    '<select id="turns" dir="auto" aria-label="' + L('Edit history','修改历史') + '">' + choices + '</select>' +
+    (r.rows.length>1 || r.recent ? button('find',icon('search')+'<span>'+L('Find turn','查找轮次')+'</span>',
+      'btn find-turn',aria(L('Find turn (/)','查找轮次 (/)'))) : '') +
     '<input type="file" id="folder" hidden webkitdirectory multiple><input type="file" id="current" hidden></div>' +
     warnings(s)
   let body = ''
@@ -270,13 +282,18 @@ function renderReview() {
         'text-btn copy-earlier',key) : ''
       const rows = (list, type) => list.slice(0,100).map(text => codeLine(text,type)).join('') +
         (list.length > 100 ? '<span class="patch-head">' + esc(why('truncated')) + '</span>' : '')
+      const excerpt = a.excerpt ? '<div class="held-context"><strong>' +
+        L('Current file · line ','当前文件 · 第 ') + (a.excerpt.start+1) + L('',' 行') +
+        '</strong>' + (a.excerpt.lines.length ? '<pre class="patch" dir="ltr" tabindex="0">' +
+          rows(a.excerpt.lines,' ') + '</pre>' : '<p>' +
+          L('No lines remain between these markers.','两处上下文之间已无内容。') + '</p>') + '</div>' : ''
       return '<article class="block ' + (available?'':'blocked') + '"><div class="block-head">' +
         button('block','<span class="box">'+(checked ? icon('check',13) : available?'':icon('lock',12))+'</span>'+
           status,'select-block '+(checked?'on':''), key+' aria-pressed="'+checked+'" '+(!available?'disabled':'')) + take +
         '<code>' + (a.pos!==undefined ? L('Line ','行 ') + (a.pos+1)+' · ' : '') +
         (s.source==='Git patch' ? 'Git' : s.source==='Three versions' ? L('Manual','手动指定') : L('Record ','记录 ') + a.line) + '</code></div>' +
         '<pre class="patch" dir="ltr" tabindex="0">' + rows(h.left?.slice(-2) || [],' ') +
-        rows(h.now,'-') + rows(h.old,'+') + rows(h.right?.slice(0,2)||[],' ') + '</pre>' + info + '</article>'
+        rows(h.now,'-') + rows(h.old,'+') + rows(h.right?.slice(0,2)||[],' ') + '</pre>' + excerpt + info + '</article>'
     }).join('')
     if (f.actions.length > maxVisible) body += button('more', L('Show more changes','显示更多改动')+' ('+maxVisible+'/'+f.actions.length+')','btn')
   } else if (r.tab === 'result' || r.tab === 'live') {
@@ -367,6 +384,8 @@ function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
   if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
   switch (key) {
+    case 'find': return findDialog()
+    case 'pick': return chooseTurn(+data.group,+data.i,+data.file)
     case 'open': return importDialog()
     case 'paste': return importDialog(true)
     case 'three': return threeDialog()
@@ -375,6 +394,8 @@ function dispatch(buttonEl) {
     case 'compareVersions': return runVersions()
     case 'readPaste': return readSession(el('paste').value)
     case 'sample': return getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
+    case 'inspect': return getReview(sample,new Map([[DEMO_NAME,demo.conflict?DEMO.conflict:DEMO.current]]),
+      sample.turns[demo.index].number,undefined,demo.skip)
     case 'browse': return el('log').click()
     case 'folder': return el('folder').click()
     case 'current': return el('current').click()
@@ -469,10 +490,7 @@ document.addEventListener('change', event => {
   const field = event.target
   if (field.dataset.version) return versionFile(field.dataset.version,field.files[0])
   if (field.id === 'turns') {
-    review.index = +field.value;review.file=0;review.seen.clear()
-    review.skip.clear();review.remove.clear();review.tab='blocks'
-    renderReview()
-    el('turns').focus()
+    chooseTurn(review.catalog.indexOf(review.session),+field.value)
   }
   if (field.id === 'log') { loadLog(field.files[0]); field.value='' }
   if (field.id === 'folder' || field.id === 'current') {
@@ -507,8 +525,9 @@ bootNode.remove()
 if (bootText !== 'null') {
   const boot = JSON.parse(bootText)
   bootText = ''
-  getReview(boot.session,new Map(boot.files),boot.turn)
+  getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
+else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
 else {
   renderDemo()
   if (location.hash === '#open') importDialog()

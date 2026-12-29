@@ -1,6 +1,6 @@
 const REPO = 'https://github.com/PlacidusaxAlarak/keepmine'
 const DEMO_NAME = 'scene.json'
-const COMMAND = 'npx -y github:PlacidusaxAlarak/keepmine --latest'
+const COMMAND = 'npx -y github:PlacidusaxAlarak/keepmine'
 let zh = new URLSearchParams(location.search).get('lang') === 'zh' ||
   (!location.search.includes('lang=') && navigator.language.startsWith('zh'))
 function L(en, chinese) { return zh ? chinese : en }

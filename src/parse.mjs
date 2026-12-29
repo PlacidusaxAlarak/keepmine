@@ -1,4 +1,4 @@
-import { limits, rootName, relativePath, plainLabel, checkedText, uniquePaths } from './common.mjs'
+import { limits, rootName, relativePath, slash, plainLabel, checkedText, uniquePaths } from './common.mjs'
 import { parseHunks, parseGitPatch } from './unified.mjs'
 
 const isText = x => typeof x === 'string'
@@ -203,13 +203,45 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
       add(active ??= turn(null, row.timestamp), r.filePath, { before, after: r.newContent }, line)
     }
   }
+  let runID = '', runEnded = false
+  const openCodeRun = (row,line) => {
+    if (!runID && result.source === 'OpenCode') throw new Error('mixedLog')
+    use('OpenCode')
+    const part = row.part
+    if (runID && row.sessionID !== runID || part?.sessionID && part.sessionID !== row.sessionID)
+      throw new Error('mixedLog')
+    if (runEnded && ['step_start','tool_use'].includes(row.type)) throw new Error('mixedLog')
+    runID = row.sessionID
+    if (row.type === 'step_finish' && part?.reason === 'stop') runEnded = true
+    if (row.type !== 'tool_use' || part?.type !== 'tool') return
+    const date = new Date(row.timestamp)
+    const stamp = Number.isFinite(date.getTime()) ? date.toISOString() : ''
+    const meta = part.state?.metadata?.metadata || part.state?.metadata
+    // Run JSONL lacks the export's root field. When the completed tool
+    // provides both an absolute input and a relative changed path, require
+    // them to agree. Do not infer file changes from the input itself.
+    if (part.state?.status === 'completed' && Array.isArray(meta?.files) && meta.files.length === 1) {
+      const absolute = slash(part.state.input?.path || part.state.input?.filePath)
+      const local = relativePath(meta.files[0]?.file,'')
+      if (local && /^(?:\/|[a-z]:\/)/i.test(absolute)) {
+        if (!absolute.endsWith('/'+local)) return warn('unsafe')
+        const base = rootName(absolute.slice(0,-local.length))
+        if (result.root && result.root !== base) throw new Error('mixedLog')
+        captureRoot(base)
+      }
+    }
+    openCodeTool(part,line,() => active ??= turn('opencode-run',stamp),{add,warn,once,commands})
+  }
   let records = 0
   function record(row, line) {
     if (++records > limits.events) throw new Error('logLimit')
     if (!row || typeof row !== 'object') { warn('broken'); return }
     if (['session_meta', 'turn_context', 'event_msg', 'response_item'].includes(row.type)) codex(row, line)
     else if (row.message && ['user', 'assistant'].includes(row.type)) claude(row, line)
+    else if (isText(row.sessionID) && row.sessionID && row.part &&
+        ['step_start','step_finish','tool_use'].includes(row.type)) openCodeRun(row,line)
     else if (Array.isArray(row.messages) && (row.info?.location || row.messages.some(m => m?.info && Array.isArray(m.parts)))) {
+      if (runID || result.source === 'OpenCode') throw new Error('mixedLog')
       use('OpenCode')
       captureRoot(row.info?.location?.directory || row.info?.directory || row.session?.directory)
       parseOpenCode(row.messages, { turn, add, warn, once, commands })
@@ -299,43 +331,47 @@ function parseOpenCode(messages, { turn, add, warn, once, commands }) {
     if (role === 'user') active = turn(info.id, stamp, labelOf(m.text || parts))
     if (role !== 'assistant' || !Array.isArray(parts)) continue
     for (const tool of parts) {
-      if (tool?.type !== 'tool') continue
-      const name = tool.name || tool.tool, state = tool.state
-      if (['bash', 'shell', 'powershell'].includes(name)) commands.add(tool.callID || tool.id || i)
-      if (!['edit', 'write', 'multiedit', 'apply_patch'].includes(name)) continue
-      // executed indicates provider-side execution in OpenCode v2. Local
-      // successful edits carry executed: false and state.status: completed.
-      if (state?.status !== 'completed') { warn('failed'); continue }
-      if (!once('opencode', tool.callID || tool.id)) continue
-      const target = active ??= turn(info.parentID, stamp)
-      const meta = state.metadata
-      const files = meta?.files || (meta?.filediff ? [meta.filediff] : [])
-      if (!Array.isArray(files) || !files.length) { warn('unavailable'); continue }
-      for (const file of files) {
-        if (!file?.file || file.movePath || file.more) { warn('unsupported'); continue }
-        if (isText(file.before) && isText(file.after)) {
-          if (file.status === 'added' && file.before || file.status === 'deleted' && file.after) {
-            warn('unavailable')
-            continue
-          }
-          add(target, file.file, { before: file.status === 'added' ? null : file.before,
-            after: file.status === 'deleted' ? null : file.after }, i + 1)
-          continue
-        }
-        const patch = file.patch
-        if (!isText(patch) || !/^@@ -/m.test(patch)) { warn('unavailable'); continue }
-        let h
-        try { h = parseHunks(patch.slice(patch.search(/^@@ -/m))) } catch { warn('unsupported'); continue }
-        if (file.status === 'modified') add(target, file.file, { blocks: h.blocks }, i + 1)
-        else if (h.groups.length === 1 && !h.groups[0].i && !h.groups[0].j &&
-            ['added', 'deleted'].includes(file.status) &&
-            h.groups[0].rows.every(r => r.tag === (file.status === 'added' ? '+' : '-'))) {
-          const data = h.groups[0].rows.map(r => r.crlf ? r.line.replace(/\n$/, '\r\n') : r.line).join('')
-          add(target, file.file, file.status === 'added' ? { before: null, after: data } :
-            { before: data, after: null }, i + 1)
-        } else warn('unsupported')
-      }
+      openCodeTool(tool,i+1,() => active ??= turn(info.parentID,stamp),{add,warn,once,commands})
     }
+  }
+}
+
+function openCodeTool(tool,line,getTurn,{add,warn,once,commands}) {
+  if (tool?.type !== 'tool') return
+  const name = tool.name || tool.tool, state = tool.state
+  if (['bash', 'shell', 'powershell'].includes(name)) commands.add(tool.callID || tool.id || line)
+  if (!['edit', 'write', 'multiedit', 'apply_patch'].includes(name)) return
+  // executed indicates provider-side execution in OpenCode v2. Local
+  // successful edits carry executed: false and state.status: completed.
+  if (state?.status !== 'completed') return warn('failed')
+  if (!once('opencode', tool.callID || tool.id)) return
+  const target = getTurn()
+  const meta = state.metadata?.metadata || state.metadata
+  const files = meta?.files || (meta?.filediff ? [meta.filediff] : [])
+  if (meta?.truncated || !Array.isArray(files) || !files.length) return warn('unavailable')
+  for (const file of files) {
+    if (!file?.file || file.movePath || file.more) { warn('unsupported'); continue }
+    if (isText(file.before) && isText(file.after)) {
+      if (file.status === 'added' && file.before || file.status === 'deleted' && file.after) {
+        warn('unavailable')
+        continue
+      }
+      add(target, file.file, { before: file.status === 'added' ? null : file.before,
+        after: file.status === 'deleted' ? null : file.after }, line)
+      continue
+    }
+    const patch = file.patch
+    if (!isText(patch) || !/^@@ -/m.test(patch)) { warn('unavailable'); continue }
+    let h
+    try { h = parseHunks(patch.slice(patch.search(/^@@ -/m))) } catch { warn('unsupported'); continue }
+    if (file.status === 'modified') add(target, file.file, { blocks: h.blocks }, line)
+    else if (h.groups.length === 1 && !h.groups[0].i && !h.groups[0].j &&
+        ['added', 'deleted'].includes(file.status) &&
+        h.groups[0].rows.every(r => r.tag === (file.status === 'added' ? '+' : '-'))) {
+      const data = h.groups[0].rows.map(r => r.crlf ? r.line.replace(/\n$/, '\r\n') : r.line).join('')
+      add(target, file.file, file.status === 'added' ? { before: null, after: data } :
+        { before: data, after: null }, line)
+    } else warn('unsupported')
   }
 }
 

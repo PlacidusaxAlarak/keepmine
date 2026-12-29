@@ -5,11 +5,10 @@ import { resolve, join, sep, parse, relative, isAbsolute, dirname } from 'node:p
 import { homedir } from 'node:os'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
-import { decodeText, limits, rootName, safePath } from './common.mjs'
+import { decodeText, limits, rootName, safePath, uniquePaths } from './common.mjs'
 import { makeSessionReader, parseSession } from './parse.mjs'
 import { filePatch } from './diff.mjs'
 import { textDigest } from './archive.mjs'
-import { uniquePaths } from './common.mjs'
 
 export function sameProject(a, b) {
   if (!a || !b) return false
@@ -131,67 +130,124 @@ function entries(parent) {
 function subdirs(root, regex) {
   return entries(root).filter(d => d.isDirectory() && regex.test(d.name)).map(d => d.name).sort().reverse()
 }
-function candidatePaths(root, base, claude) {
+// Gemini CLI keeps a project mapping and a second path marker in the
+// selected directory. Verify both before looking at any chat files.
+function geminiProject(root) {
+  const config = join(homedir(), '.gemini')
+  const registry = join(config, 'projects.json')
+  const small = (path, maximum) => {
+    if (!sameProject(realpathSync(path), path)) throw new Error('Linked metadata')
+    const stat = lstatSync(path)
+    if (!stat.isFile() || stat.nlink !== 1 || stat.size > maximum) throw new Error('Invalid metadata')
+    return new TextDecoder('utf-8',{fatal:true}).decode(boundedRead(path,stat,maximum))
+  }
+  try {
+    const map = JSON.parse(small(registry,limits.text))?.projects
+    const tag = Object.entries(map || {}).find(([path]) => sameProject(root,path))?.[1]
+    if (typeof tag !== 'string' || tag.includes('/') || !safePath(tag)) return
+    const project = join(config,'tmp',tag)
+    if (!sameProject(root,small(join(project,'.project_root'),4096))) return
+    return join(project,'chats')
+  } catch { /* Optional client, absent or unrecognized metadata. */ }
+}
+
+function candidatePaths(root, base, claude, includeGemini) {
   const candidates = []
-  function include(folder, pattern, codex) {
+  function include(folder, pattern, provider) {
     for (const f of entries(folder)) {
       if (!f.isFile() || !pattern.test(f.name)) continue
       try {
         const path = join(folder, f.name)
         const stat = lstatSync(path)
         if (stat.isFile() && stat.nlink === 1)
-          candidates.push({ path, stamp: stat.mtimeMs, stat, codex })
+          candidates.push({ path, stamp: stat.mtimeMs, stat, provider })
       } catch { /* A session may disappear while listing. */ }
     }
   }
   const projects = join(claude,'projects')
   const tag = root.replace(/[^a-zA-Z0-9]/g, '-')
   const projectDirs = subdirs(projects,/./).filter(d => d === tag || d === tag.replace(/-+/g, '-'))
-  for (const name of projectDirs) include(join(projects,name),/\.jsonl$/,false)
+  for (const name of projectDirs) include(join(projects,name),/\.jsonl$/,'Claude Code')
+  if (includeGemini) {
+    const chats = geminiProject(root)
+    if (chats) include(chats,/^session-.*\.jsonl?$/,'Gemini CLI')
+  }
   let days = 0, count = candidates.length
   recent: for (const y of subdirs(base,/^\d{4}$/)) {
     for (const m of subdirs(join(base,y),/^\d\d$/)) {
       for (const d of subdirs(join(base,y,m),/^\d\d$/)) {
-        include(join(base,y,m,d),/^rollout-.*\.jsonl$/,true)
+        include(join(base,y,m,d),/^rollout-.*\.jsonl$/,'Codex')
         if (++days >= 45 || candidates.length-count >= 500) break recent
       }
     }
   }
   return candidates.sort((a,b) => b.stamp-a.stamp).slice(0,500)
 }
-export function discover(root) {
+// --latest preserves the original two-provider search and returns early.
+// --recent explicitly includes Gemini CLI and can open a bounded set of logs.
+function findSessions(root, recent) {
   if (sameProject(root,homedir()) || parse(root).root === root)
-    throw new Error('Run --latest in the specific project folder, not your home or drive root.')
+    throw new Error('Search from a specific project folder, not your home or drive root.')
   const codex = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions')
   const claude = resolve(process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude'))
-  const candidates = candidatePaths(root, codex, claude)
-  let skipped = 0, scanned = 0
+  const candidates = candidatePaths(root, codex, claude, recent)
+  const sessions = []
+  let paths = new Set()
+  let skipped = 0, scanned = 0, retained = 0, edits = 0, limited = false
   for (const item of candidates) {
     try {
-      if (item.codex) {
-        // The session_meta object can contain a very long instructions field.
-        // Test for the serialized directory first, then verify parsed metadata.
-        const prefix = boundedRead(item.path,item.stat,16384,true).toString('utf8')
-        if (!prefix.includes(JSON.stringify(root).slice(1,-1)) &&
-            !prefix.includes(JSON.stringify(rootName(root)).slice(1,-1))) continue
+      if (sessions.length >= 12) { limited = true; break }
+      if (item.provider === 'Codex') {
+        // Reject unrelated directories before reading each entire log. A
+        // prefix hit never substitutes for checking the parsed project.
+        const canonical = x => process.platform === 'win32' ? x.toLowerCase() : x
+        const prefix = canonical(boundedRead(item.path,item.stat,16384,true).toString('utf8'))
+        if (!prefix.includes(canonical(JSON.stringify(root).slice(1,-1))) &&
+            !prefix.includes(canonical(JSON.stringify(rootName(root)).slice(1,-1)))) continue
       }
       if (item.stat.size > limits.jsonl) { skipped++; continue }
-      if ((scanned += item.stat.size) > limits.jsonl) break
+      if ((scanned += item.stat.size) > limits.jsonl) { limited = true; break }
       const s = readSessionFile(item.path)
-      if (sameProject(s.root,root) && s.turns.length) return { session: s, skipped }
+      if (s.source !== item.provider || !sameProject(s.root,root) || !s.turns.length) continue
+      if (!recent) return { sessions:[s], skipped, limited }
+      const names = s.turns.flatMap(t => t.edits.map(e => e.path))
+      const proposed = new Set([...paths, ...names])
+      const bytes = Buffer.byteLength(JSON.stringify(s))
+      if (proposed.size > limits.files || edits + names.length > limits.operations ||
+          retained + bytes > limits.totalText) { limited = true; continue }
+      if (uniquePaths(proposed).size) { skipped++; continue }
+      retained += bytes
+      edits += names.length
+      paths = proposed
+      sessions.push(s)
     } catch { skipped++ }
   }
-  throw new Error('No supported recent edits found for this exact folder. ' +
+  if (!sessions.length) throw new Error('No supported recent edits found for this exact folder. ' +
     (skipped ? skipped + ' unreadable or unsupported logs skipped. ' : '') +
-    'Try --session PATH or --demo.')
+    (limited ? 'The search reached its size limit. ' : '') + 'Try --session PATH or --demo.')
+  return { sessions, skipped, limited }
+}
+
+export function discover(root) {
+  const result = findSessions(root,false)
+  return { session:result.sessions[0], skipped:result.skipped }
+}
+
+export function discoverRecent(root) {
+  return findSessions(root,true)
 }
 
 // The self-contained page receives only parsed edits and matched project files.
 // Escaping '<' also protects HTML's raw-text parser from a closing script tag.
-export function embed(html, session, files, turn) {
+export function embed(html, session, files, turn, recent) {
   if (!session) return html
+  const strip = s => ({ ...s, root: '', label: '' })
   const data = JSON.stringify({
-    session: { ...session, root: '', label: '' }, files: [...files], turn
+    session: strip(session), files: [...files], turn,
+    recent: recent && {
+      others:recent.sessions.slice(1).map(strip), skipped:recent.skipped, limited:recent.limited,
+      unreadable:recent.unreadable
+    }
   }).replace(/[<>&\u2028\u2029]/g,c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0'))
   const marker = '<script id="local-data" type="application/json">null</script>'
   if (!html.includes(marker)) throw new Error('Rebuild docs/index.html first.')

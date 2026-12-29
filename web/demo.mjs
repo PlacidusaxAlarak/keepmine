@@ -19,7 +19,7 @@ function tinyToggle(a, i) {
     '</span><code>' + name + '</code><span class="value"><span>' + now + '</span>' +
     (conflict ? '<small>' + L('Kept','保留') + '</small>' : icon('arrow',13) + '<b>' + old + '</b>') + '</span>',
     'mini-edit ' + (conflict ? 'protected' : a.selected ? 'on' : ''), 'data-id="' + a.id + '" aria-pressed="' + a.selected +
-      '" ' + (conflict ? 'disabled ' + aria(why(a.reason)) : ''))
+      '" ' + (conflict ? 'disabled title="'+esc(why(a.reason))+'"' : ''))
 }
 function timeline(index) {
   const selected = index === demo.index, human = index === 2
@@ -83,7 +83,9 @@ function renderDemo() {
       (demo.undone ? button('back',icon('reset'),'square',aria(L('Compare again','重新对比'))) : '') +
       '</div></div></div></div></section>' +
     '<div class="under"><span>' + icon('shield',17) + L('Local processing. Your files stay on this device.','仅在本机处理，文件不会上传。') +
-    '</span>' + button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn') + '</div>' +
+    '</span>' + (demo.conflict || demo.undone || !scene ?
+      button('inspect',L('Inspect these edits','逐行审阅这次改动') + icon('arrow',15),'text-btn') :
+      button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn')) + '</div>' +
     '<div class="formats" aria-label="Formats">' + ['Codex','Claude Code','Gemini CLI','OpenCode','Git diff'].map(name =>
       '<span>' + name + '</span>').join('') + '</div>'
   if (scene) showLandscape(JSON.parse(live), JSON.parse(demoPlan.files[0].proposed))

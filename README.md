@@ -14,11 +14,17 @@ The demo uses a synthetic [two-turn Codex log](examples/rollout-demo.jsonl) and 
 
 **Browser.** Choose [Open session](https://placidusaxalarak.github.io/keepmine/#open), select a local log or diff, then choose your project folder or attach a current file. Everything is processed in memory. For private code, download the self-contained HTML and open it offline in a trusted browser. There is no server upload, telemetry, account or AI call.
 
-**Terminal.** Run from your project root with Node.js 20+ and Git. The first command below downloads the tool from GitHub and searches recent local Codex and Claude Code logs for the current project.
+**Remember the request but lost the session?** Run this in the project root with Node.js 20+ and Git. The first run downloads KeepMine from GitHub.
 
 ~~~sh
-npx -y github:PlacidusaxAlarak/keepmine --latest
+npx -y github:PlacidusaxAlarak/keepmine --recent
 ~~~
+
+Search by a few words from the start of a request, a file path, tool or local date. The picker reads up to 12 recent matching Codex, Claude Code and Gemini CLI sessions and their referenced files on this device. A path match goes directly to that file. Press **/** to search again. To check one log without searching, use **Open session**.
+
+Use `--recent --list` for turn metadata and paths without loading current project files or printing prompts. Use `--latest` to go straight to the newest supported Codex or Claude Code session for this folder.
+
+**Try a collision.** [Open a review with overlapping edits](https://placidusaxalarak.github.io/keepmine/#conflict). The agent took the stars from 320 to 18. A later edit set them to 88. See all three values, then open **Patch**. Only the aurora changes.
 
 **No usable log?** Go to Open session → **Compare three versions**. Supply the text before the edit, immediately after, and now. Or provide a unified Git diff you trust. No hooks or setup before the mistake.
 
@@ -29,11 +35,11 @@ npx -y github:PlacidusaxAlarak/keepmine --latest
 | Codex | ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl | Completed FileChange or successful patch_apply_end records |
 | Claude Code | ~/.claude/projects/&lt;project&gt;/*.jsonl | Successful Edit or Write results with actual file content or a structured patch |
 | Gemini CLI | ~/.gemini/tmp/&lt;project&gt;/chats/session-* | Successful file tools with filePath and original and new content. If no single workspace is recorded, supply the original root for absolute paths. |
-| OpenCode | Local session export JSON | Completed edit tools with per-file entries in v2 or a legacy file diff |
+| OpenCode | Local session export JSON or one saved `opencode run --format json` stream | Completed edit tools with per-file entries in v2 or a legacy file diff |
 | Git | A text .patch or .diff | Explicit changes you provide, with standard unified hunk headers |
 | Any editor | Three versions of one file | Full text before, after, and current |
 
-On Windows, use your profile folder for ~. Locations and fields vary by version. No agent is required to open a saved log. The browser only reads files you select. The CLI can also take an explicit session. JSONL is read incrementally, up to 512 MiB. See [format and compatibility notes](SECURITY.md).
+On Windows, use your profile folder for ~. Locations and fields vary by version. No agent is required to open a saved log. The browser only reads files you select. The CLI can also take an explicit session. JSONL is read incrementally, up to 512 MiB. See [format and compatibility notes](SECURITY.md) or [test all five sample formats](examples/clients/README.md).
 
 ## What gets changed?
 

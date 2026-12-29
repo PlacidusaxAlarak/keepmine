@@ -88,6 +88,19 @@ def check(browser):
     assert '"aurora": true' in text and '"stars": 320' not in text
     click(page,'block')
     assert button(page,'export').is_disabled()
+    click(page,'inspect')
+    assert button(page,'export').is_disabled()
+    assert '88' in page.locator('.held-context').inner_text()
+    click(page,'block')
+    assert page.locator('.line-counts').inner_text().replace('\n','')=='+1−1'
+    click(page,'export')
+    with zipfile.ZipFile(io.BytesIO(downloaded(page,'zip'))) as z:
+        result=json.loads(z.read('files/scene.json'))
+        assert result['sky']['stars']==88 and result['sky']['aurora']
+        assert 'excerpt' not in z.read('review.json').decode()
+    click(page,'close')
+    click(page,'home')
+    click(page,'clear')
     click(page,'reset')
     click(page,'open')
     page.locator('#log').set_input_files(DEMO)
@@ -202,6 +215,71 @@ def folder_check(browser):
     p.close()
     assert not errors,errors
 
+def recent_check(browser):
+    """Pick a turn by path and request text. Ignore a different project with identical names."""
+    with tempfile.TemporaryDirectory() as tmp:
+        home=Path(tmp).resolve()
+        project=home/'example'
+        day=home/'.codex'/'sessions'/'2026'/'12'/'29'
+        project.mkdir()
+        day.mkdir(parents=True)
+        for name in ['scene.json','notes.json']:
+            (project/name).write_bytes(BASE.encode())
+        for n in range(3):
+            directory=project if n<2 else home/'example-other'
+            rows=[json.loads(row) for row in DEMO.read_text().splitlines()]
+            session=str(directory).replace(os.sep,'/')
+            rows[0]['payload']['cwd']=session
+            rows[2]['payload']['item']['content'][0]['text']=['Earlier handoff','Recent request','Unrelated project'][n]
+            rows[3]['payload']['item']['changes']={session+'/'+name:next(iter(rows[3]['payload']['item']['changes'].values()))
+                                                   for name in (['scene.json','notes.json'] if n!=1 else ['scene.json'])}
+            log=day/('rollout-'+str(n)+'.jsonl')
+            log.write_text('\n'.join(json.dumps(x) for x in rows[:5]))
+            os.utime(log,(1700000010+n,1700000010+n))
+        env={**os.environ,'HOME':str(home),'USERPROFILE':str(home),'CODEX_HOME':str(home/'.codex'),
+             'CLAUDE_CONFIG_DIR':str(home/'.claude')}
+        proc=subprocess.Popen(['node',str(ROOT/'bin/keepmine.mjs'),'--recent','--no-open'],cwd=project,env=env,
+                              stdout=subprocess.PIPE,text=True)
+        try:
+            proc.stdout.readline()
+            url=proc.stdout.readline().strip()
+            page=browser.new_page(viewport={'width':375,'height':780},locale='en-US',reduced_motion='reduce')
+            errors=[]
+            page.on('pageerror',lambda e:errors.append(str(e)))
+            page.set_default_timeout(7500)
+            page.goto(url)
+            page.wait_for_selector('#query')
+            assert page.locator('button.match').count()==2
+            assert 'Unrelated project' not in page.inner_text('#matches')
+            assert page.evaluate('document.querySelector("dialog").scrollWidth<=document.querySelector("dialog").clientWidth+1')
+            page.fill('#query','notes.json earlier')
+            page.keyboard.press('Enter')
+            assert page.locator('.row-file.chosen-file bdi').inner_text().strip()=='notes.json'
+            assert page.locator('button.select-block.on').count()==2
+            click(page,'block')
+            assert page.locator('button.select-block.on').count()==1
+            page.locator('#turns').evaluate('(s)=>s.blur()')
+            page.keyboard.press('/')
+            page.fill('#query','recent')
+            page.keyboard.press('ArrowDown')
+            page.keyboard.press('Enter')
+            assert page.locator('.row-file').count()==1
+            assert page.locator('button.select-block.on').count()==2
+            click(page,'find')
+            page.fill('#query','notes')
+            click(page,'pick')
+            assert page.locator('button.select-block.on').count()==1
+            click(page,'export')
+            with zipfile.ZipFile(io.BytesIO(downloaded(page,'zip'))) as z:
+                assert z.read('files/scene.json').decode()==TARGET
+                assert z.read('files/notes.json').decode()==BASE.replace('18','320')
+                assert not any(word in z.read('review.json') for word in [b'handoff',b'Recent request',b'Unrelated project'])
+            page.close()
+            assert proc.wait(timeout=10)==0
+            assert not errors,errors
+        finally:
+            if proc.poll() is None: proc.terminate()
+
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
     try:
@@ -229,6 +307,7 @@ if __name__=='__main__':
                 print(name,b.version,flush=True)
                 check(b)
                 folder_check(b)
+                recent_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:

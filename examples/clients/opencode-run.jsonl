@@ -1,0 +1,4 @@
+{"type":"step_start","sessionID":"example","part":{"type":"step-start"}}
+{"type":"tool_use","sessionID":"example","timestamp":1796914800000,"part":{"type":"tool","sessionID":"example","tool":"edit","id":"a","state":{"status":"completed","input":{"path":"/demo/studio/sunset.txt"},"metadata":{"metadata":{"files":[{"file":"sunset.txt","status":"modified","patch":"@@ -1,4 +1,4 @@\n a\n-night\n+sun\n quiet\n z\n"}],"truncated":false}}}}}
+{"type":"tool_use","sessionID":"example","timestamp":1796914800000,"part":{"type":"tool","sessionID":"example","tool":"write","id":"b","state":{"status":"completed","input":{"path":"/demo/studio/star.txt"},"metadata":{"metadata":{"files":[{"file":"star.txt","status":"added","patch":"@@ -0,0 +1,1 @@\n+firefly\n"}],"truncated":false}}}}}
+{"type":"step_finish","sessionID":"example","part":{"type":"step-finish","reason":"stop"}}

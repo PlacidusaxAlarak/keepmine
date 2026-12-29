@@ -1,0 +1,71 @@
+{
+  "info": {
+    "location": {
+      "directory": "/demo/studio"
+    }
+  },
+  "messages": [
+    {
+      "type": "user",
+      "text": "Change night to sun and add a firefly.",
+      "id": "q",
+      "time": {
+        "created": 1796914800000
+      }
+    },
+    {
+      "type": "assistant",
+      "content": [
+        {
+          "type": "tool",
+          "name": "edit",
+          "id": "a",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "/demo/studio/sunset.txt"
+            },
+            "metadata": {
+              "files": [
+                {
+                  "file": "sunset.txt",
+                  "status": "modified",
+                  "patch": "@@ -1,4 +1,4 @@\n a\n-night\n+sun\n quiet\n z\n"
+                }
+              ],
+              "truncated": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "content": [
+        {
+          "type": "tool",
+          "name": "write",
+          "id": "b",
+          "executed": false,
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "/demo/studio/star.txt"
+            },
+            "metadata": {
+              "files": [
+                {
+                  "file": "star.txt",
+                  "status": "added",
+                  "patch": "@@ -0,0 +1,1 @@\n+firefly\n"
+                }
+              ],
+              "truncated": false
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
