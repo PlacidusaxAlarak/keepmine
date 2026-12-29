@@ -18,7 +18,8 @@ function renderShell() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
   document.title = L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
   el('top').innerHTML = '<div class="nav"><div class="brand">' + MARK + 'KeepMine</div>' +
-    '<nav>' + (review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
+    '<nav>' + (meter ? button('usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
+      review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
     button('lang',icon('language',17)+L('中文','EN'),'text-btn lang') +
     ext(REPO,icon('star',16) + '<span>' + L('Star on GitHub','GitHub 加星') + '</span>', 'btn star') + '</nav></div>'
   el('footer').innerHTML = '<span>KeepMine <code>v' + VERSION + '</code></span><div>' +
@@ -383,7 +384,9 @@ async function copyText(text,button) {
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
   if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (meter && !['lang','close','privacy','copyCode'].includes(key)) return meterAction(key,data)
   switch (key) {
+    case 'usage': return showUsage()
     case 'find': return findDialog()
     case 'pick': return chooseTurn(+data.group,+data.i,+data.file)
     case 'open': return importDialog()
@@ -404,6 +407,7 @@ function dispatch(buttonEl) {
     case 'privacy': return privacyDialog()
     case 'lang':
       zh = !zh; renderShell()
+      if (meter) return renderUsage()
       return review ? renderReview() : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
@@ -488,6 +492,11 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('change', event => {
   const field = event.target
+  if (field.id==='usage-input' || field.id==='usage-comparison') {
+    loadUsage([...field.files],field.id==='usage-comparison')
+    field.value=''
+    return
+  }
   if (field.dataset.version) return versionFile(field.dataset.version,field.files[0])
   if (field.id === 'turns') {
     chooseTurn(review.catalog.indexOf(review.session),+field.value)
@@ -507,6 +516,7 @@ document.addEventListener('drop', e => {
   e.preventDefault()
   document.querySelector('.drop')?.classList.remove('dragging')
   if (!e.dataTransfer?.files.length || modal.open && !el('log')) return
+  if (meter) return loadUsage([...e.dataTransfer.files],false)
   if (review && !modal.open) return notice(L('Use Open session or Load project folder.', '请使用「切换会话」或「载入项目文件夹」。'))
   if (!modal.open) importDialog()
   loadLog(e.dataTransfer.files[0])
@@ -525,9 +535,11 @@ bootNode.remove()
 if (bootText !== 'null') {
   const boot = JSON.parse(bootText)
   bootText = ''
-  getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
+  if (boot.profiles) showUsage(boot.profiles,boot.example)
+  else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
+else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()
   if (location.hash === '#open') importDialog()

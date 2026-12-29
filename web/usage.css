@@ -1,0 +1,117 @@
+/* Numeric usage view. One common input scale across both runs. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.under-actions,.meter-toolbar,.meter-identity,.usage-chart-head,.meter-key,.meter-key span,.meter-pages,.meter-side-head,.meter-side dl div,.meter-caveat{display:flex;align-items:center;gap:12px}
+.under-actions{gap:21px;flex-wrap:wrap}
+.usage{max-width:1050px;margin-inline:auto;font-variant-numeric:tabular-nums}
+.usage .desk-head{margin-bottom:12px}
+.meter-description,.meter-breakdown>p,.meter-details p{color:#4e5850;font-size:14px;line-height:1.62}
+.meter-toolbar,.usage-chart-head,.meter-pages,.meter-side-head,.meter-side dl div{justify-content:space-between}
+.meter-toolbar{margin:22px 0 13px;flex-wrap:wrap}
+.meter-identity{font-size:13.5px;color:#485249;font-weight:530}
+.meter-toolbar .text-btn{gap:5px}
+.meter-warnings{margin-top:0}
+.usage-chart,.meter-breakdown{border:1px solid var(--line);border-radius:15px;background:white;min-width:0}
+.usage-chart{overflow:hidden;box-shadow:0 5px 16px #25231907}
+.usage-chart-head{padding:22px 25px 13px}
+.usage-chart h2{font-size:34px;line-height:1.17;letter-spacing:-.05em;margin-top:6px}
+.usage-chart h2 small{font-size:15px;letter-spacing:-.01em;font-weight:500;color:#555d54}
+.usage-chart-head .btn{font-size:13px;padding:0 13px;min-height:38px}
+.meter-key{flex-wrap:wrap;font-size:12px;gap:7px 18px;color:#535b54;padding:0 25px 16px;border-bottom:1px solid var(--line)}
+.meter-key span{gap:6px}.meter-key span:last-child{margin-left:auto}
+.meter-key i{width:14px;height:10px;border-radius:2px}
+.uncached{background:#d34316}
+.cached{background:repeating-linear-gradient(115deg,#66877f 0 3px,#c7dbd6 3px 6px)}
+.unknown{background:#697872}
+.meter-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(299px,1fr)}
+.meter-graph{padding:16px;min-width:0}
+.meter-row,.meter-columns{display:grid;grid-template-columns:36px minmax(10px,1fr) minmax(65px,auto) minmax(59px,auto);gap:10px;align-items:center;text-align:right;min-width:0;padding:0 11px;width:100%;border-radius:7px;color:#353f38}
+.meter-columns{grid-template-columns:36px minmax(10px,1fr) 70px 64px;min-height:28px;font-size:12px;color:#596359;margin-bottom:4px}
+.meter-columns span:nth-child(-n+2),.meter-number{text-align:left}
+.meter-row{min-height:39px;border:1px solid transparent;font:12.5px var(--mono);grid-template-columns:35px minmax(10px,1fr) 70px 63px;position:relative}
+.meter-number{color:#575f59}
+.meter-row:hover{background:#f6f8f4}
+.meter-row[aria-pressed=true]{border-color:#51907d;background:#f0faf5;font-weight:600;color:#13503c}
+.meter-row:focus-visible{z-index:1;outline-offset:0}
+.meter-track{min-width:0;overflow:hidden;display:flex;height:15px;border-radius:2px;background:#f2f3ef}
+.meter-track i{display:block;flex:none}
+.meter-pages{margin-top:6px;font-size:12px;color:#5b665c}
+.meter-side{background:#f9faf7;border-left:1px solid var(--line);padding:23px 24px;min-width:0}
+.meter-side-head{color:var(--green);font-size:15px;flex-wrap:wrap;gap:4px}
+.meter-side-head span{color:#59665b;font:12px var(--mono)}
+.meter-side dl{margin:14px 0}
+.meter-side dl div{font-size:13px;padding:5px 0}
+.meter-side dt{color:#4e584f}
+.meter-side dd{margin:0;font:13px var(--mono)}
+.meter-side dl div:nth-child(3) dt,.meter-side dl div:nth-child(3) dd{color:#9f3411;font-weight:610}
+.meter-delta{display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:12.5px;line-height:1.4;color:#71421b;background:#ffefdf;border-radius:8px;padding:11px 12px}
+.meter-delta strong{font:600 13.5px var(--mono);color:#902811}
+.meter-event{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;line-height:1.55;font-size:13px}
+.meter-event b{font-size:13.5px}
+.meter-event p{margin-top:4px}
+.meter-event small{display:block;margin-top:6px;font-size:12px;color:#5d675b}
+.meter-caveat{align-items:flex-start;color:#536050;font-size:13px;margin:15px 2px 24px;gap:7px}
+.meter-caveat .icon{margin-top:2px}
+.meter-window{margin:12px 0;padding:12px 16px;font-size:13.5px;border-radius:9px;background:#ecefe8}
+.meter-breakdown{padding:22px 24px;margin:17px 0}
+.meter-breakdown h2{font-size:21px;margin-bottom:6px}
+.meter-breakdown .footnote{font-size:12.5px;margin:12px 0 0}
+.usage-table{max-width:100%;overflow:auto;margin-top:15px}
+.usage-table table{width:100%;border-collapse:collapse;text-align:right;font-size:13.5px}
+.usage-table thead{background:#f4f5f1}
+.usage-table th,.usage-table td{padding:9px 14px}
+.usage-table tbody tr+tr{border-top:1px solid #eceee9}
+.usage-table th:first-child{text-align:left}
+.usage-table tbody th{font-weight:460}
+.usage-table td{font:13px var(--mono)}
+.usage-table:not(.tools) td{width:23%}
+.usage-table small{display:block;color:#5f655f;font-weight:450}
+.meter-details>summary{cursor:pointer;font-size:14px;font-weight:560}
+.meter-details p{margin-top:10px}
+#meter-error,#meter-progress{border-radius:10px;margin-top:14px;font-size:14px;padding:12px 15px;background:#ffefe7;color:#942d13}
+#meter-progress{color:#245643;background:#e4f6ed}
+@media(max-width:940px){
+  .meter-layout{grid-template-columns:minmax(0,1fr) 272px}
+  .meter-side{padding:20px 15px}
+  .meter-graph{padding:14px 10px}
+  .meter-row,.meter-columns{gap:7px;padding-inline:8px}
+}
+@media(max-width:760px){
+  .meter-layout{display:block}
+  .meter-side{border-left:none;border-top:1px solid var(--line);padding:18px 20px}
+  .usage-chart-head{padding:18px 17px 12px}
+  .meter-description{font-size:13px}
+  .usage-chart h2{font-size:30px}
+  .usage-chart h2 small{font-size:13px}
+  .meter-key{padding-inline:17px;gap:7px 12px}
+  .meter-key span:last-child{margin-left:0}
+  .meter-row{min-height:44px}
+  .meter-breakdown{padding:17px}
+  .meter-breakdown h2{font-size:18px}
+  .meter-breakdown>p,.meter-details p{font-size:13px}
+  .usage-table table{font-size:12.5px}
+  .usage-table th,.usage-table td{padding:9px 7px}
+  .usage-table td{font-size:12px}
+  .usage-table:not(.tools) td{width:auto}
+  .meter-breakdown .footnote{font-size:12px}
+  .meter-identity{font-size:12.5px}
+}
+@media(max-width:540px){
+  .usage-chart-head{align-items:flex-start;padding-inline:13px}
+  .usage-chart-head .eyebrow{font-size:10px;letter-spacing:.025em}
+  .usage-chart-head .btn{font-size:12px;min-height:34px;flex:none;padding-inline:9px}
+  .usage-chart-head .icon{display:none}
+  .meter-row,.meter-columns{grid-template-columns:21px minmax(25px,1fr) 62px 56px;gap:4px;padding-inline:4px;font-size:11.5px}
+  .meter-row span,.meter-row strong{overflow-wrap:anywhere}
+  .meter-graph{padding:11px 6px}
+  .meter-track{height:14px}
+  .meter-key{padding:0 13px 10px;font-size:11.5px}
+  .meter-identity{gap:7px;flex-wrap:wrap}
+  .meter-toolbar{gap:4px 8px}
+  .meter-toolbar .text-btn{font-size:12px}
+  .meter-toolbar .segment button{padding-inline:9px;font-size:12px}
+  .meter-breakdown{padding:14px 10px}
+  .usage-table td{font-size:11.5px}
+  .usage-table th,.usage-table td{padding:8px 4px}
+  .usage-table td{overflow-wrap:anywhere}
+  .under-actions{gap:11px}
+}

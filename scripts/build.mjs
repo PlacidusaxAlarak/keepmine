@@ -7,8 +7,8 @@ import { Script } from 'node:vm'
 process.chdir(fileURLToPath(new URL('../', import.meta.url)))
 const read = f => readFileSync(f, 'utf8').trimEnd()
 const marker = read('web/mark.svg')
-const pages = ['src/common','src/diff','src/unified','src/parse','src/engine','src/archive','src/history',
-  'web/coast','web/icons','web/copy','web/demo','web/versions','web/finder','web/ui']
+const pages = ['src/common','src/records','src/diff','src/unified','src/parse','src/engine','src/archive','src/history','src/usage',
+  'web/coast','web/icons','web/copy','web/demo','web/versions','web/finder','web/usage','web/ui']
 const script = [
   "(() => { 'use strict';",
   'const MARK = ' + JSON.stringify(marker) + ';',
@@ -27,7 +27,7 @@ new Script(script)
 if (/<\/script/i.test(script)) throw new Error('Unexpected script terminator')
 const hash = createHash('sha256').update(script).digest('base64')
 const font = readFileSync('web/fonts/geist.woff2').toString('base64')
-const style = read('web/style.css').replace('__FONT__', font) + '\n/* Geist\n' + read('web/fonts/OFL.txt') + ' */'
+const style = read('web/style.css').replace('__FONT__', font) + '\n' + read('web/usage.css') + '\n/* Geist\n' + read('web/fonts/OFL.txt') + ' */'
 const html = read('web/index.html')
   .replace('__CSP__', hash)
   .replace('__ICON__', Buffer.from(marker).toString('base64'))

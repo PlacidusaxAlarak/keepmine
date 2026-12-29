@@ -13,6 +13,7 @@ KeepMine is a local review tool. It never applies changes to your working direct
 - The local page can show request excerpts up to 100 characters, paths, edit evidence and the corresponding project files. Search uses excerpts and metadata. Avoid screen sharing a private project. Use --recent --list to display session numbers, timestamps and relative paths without reading current project files. Numbers repeat between sessions. Use an explicit --session PATH to request a particular --turn N from the terminal.
 - Browser review from the CLI uses one unguessable URL on 127.0.0.1, served once or expired after three minutes. Treat this URL as private. No URL is needed for --list, --json, --patch or --verify. The CLI rejects symbolic links and multi-link files in the project paths it reads. These checks are not an isolation boundary against a hostile process changing paths concurrently.
 - The page keeps current state in memory. Close the tab when done. Browser history, clipboard, downloads, terminal history and extension behavior are outside the app's control. ZIPs include full proposed files and may include private content.
+- [Usage mode](USAGE.md) parses Codex or Claude Code counters separately and never opens project files. Its numeric export excludes filenames, paths, prompt and tool content, IDs, model strings, timestamps and historic account percentages. Counts, line numbers, tool categories and numeric client versions may still reveal activity.
 
 ## Evidence and limits
 

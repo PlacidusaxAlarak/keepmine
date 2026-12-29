@@ -1,6 +1,6 @@
 # AI 改了代码之后，用户到底想撤回什么？
 
-[在线体验](https://placidusaxalarak.github.io/keepmine/?lang=zh) · [逐条判断和原帖](results/review.csv) · [复核笔记本](validation.ipynb) · [English](README.md)
+[补充研究：复核评论来源、Discussion 正文与高互动用量诉求](supplement.md) · [在线体验](https://placidusaxalarak.github.io/keepmine/?lang=zh) · [逐条判断和原帖](results/review.csv) · [复核笔记本](validation.ipynb) · [English](README.md)
 
 **最值得做的动作，是让用户选中一轮错误改动，拿回它修改前的几行，同时留住之后的工作。**
 

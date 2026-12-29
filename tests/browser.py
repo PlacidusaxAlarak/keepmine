@@ -280,6 +280,96 @@ def recent_check(browser):
         finally:
             if proc.poll() is None: proc.terminate()
 
+def usage_check(browser):
+    p=browser.new_page(viewport={'width':1280,'height':810},locale='en-US',reduced_motion='reduce')
+    p.set_default_timeout(7500)
+    network=[]
+    errors=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('request',lambda r:network.append(r.url) if r.url.startswith(('http:','https:')) else None)
+    p.goto(PAGE+'#usage')
+    assert p.locator('.meter-row').count()==10
+    assert '29,840' in p.locator('.usage-chart h2').inner_text()
+    assert '82,032' in p.locator('.meter-event').inner_text()
+    click(p,'saveUsage')
+    demo=json.loads(downloaded(p,'usageJSON'))
+    assert demo['example'] and len(demo['runs'])==2 and demo['runs'][0]['summary']['read']==143360
+    click(p,'close')
+    p.locator('[data-act=profile][data-n="1"]').click()
+    assert '3,200' in p.locator('.usage-chart h2').inner_text()
+    text=downloaded(p,'exampleLog').decode()
+    assert len([l for l in text.splitlines() if json.loads(l).get('type')=='token_usage_record'])==10
+    for w in [320,375,390,412,585,760,761,900,1180]:
+        p.set_viewport_size({'width':w,'height':780})
+        assert p.evaluate('document.documentElement.scrollWidth')<=w,(w,'usage')
+    p.set_viewport_size({'width':1150,'height':830})
+    with tempfile.TemporaryDirectory() as name:
+        folder=Path(name)
+        a=folder/'do-not-show-this-file-name.jsonl'
+        b=folder/'unrelated-personal-name.jsonl'
+        marker='SELFTEST_PRIVATE_7425'
+        rows=[{'type':'session_meta','payload':{'cwd':marker,'cli_version':marker}},
+              {'type':'event_msg','payload':{'type':'user_message','message':marker}},
+              {'type':'response_item','payload':{'type':'function_call','call_id':'tool','name':marker,'arguments':marker}},
+              {'type':'response_item','payload':{'type':'function_call_output','call_id':'tool','output':marker}},
+              {'type':'event_msg','payload':{'type':'token_count','info':None,'rate_limits':{
+                'limit_id':'codex','primary':{'used_percent':57,'window_minutes':300,'name':marker}}}}]
+        for i in range(25):
+            rows.append({'type':'token_usage_record','payload':{'response_id':marker+str(i),
+              'model':marker,'usage':{'input_tokens':1000+i,'output_tokens':38,'cached_input_tokens':875}}})
+        a.write_text('\n'.join(json.dumps(r) for r in rows))
+        b.write_text(text)
+        p.locator('#usage-input').set_input_files(a)
+        p.wait_for_selector('[data-act=usageCompare]')
+        assert marker not in p.content() and a.name not in p.content()
+        assert '57%' in p.locator('.meter-window').inner_text()
+        assert '25' in p.locator('.meter-side-head').inner_text()
+        p.locator('.meter-row[aria-pressed=true]').focus()
+        p.keyboard.press('Home')
+        assert p.locator('.meter-row[aria-pressed=true]').get_attribute('data-n')=='0'
+        p.keyboard.press('PageDown')
+        p.keyboard.press('ArrowDown')
+        assert p.locator('.meter-row[aria-pressed=true]').get_attribute('data-n')=='11'
+        click(p,'peak')
+        assert p.locator('.meter-row[aria-pressed=true]').get_attribute('data-n')=='24'
+        p.locator('#usage-comparison').set_input_files(b)
+        p.wait_for_selector('[data-act=profile][data-n="1"]')
+        click(p,'saveUsage')
+        data=downloaded(p,'usageJSON')
+        assert all(m.encode() not in data for m in [marker,a.name,b.name,'windows'])
+        expected=subprocess.check_output(['node',ROOT/'bin/keepmine.mjs','--usage','--session',a,'--compare',b,'--json'])
+        assert json.loads(data)==json.loads(expected)
+        assert not json.loads(data)['example']
+        click(p,'close')
+        invalid=folder/'invalid.jsonl'
+        invalid.write_text('{"message":"No usage"}')
+        p.locator('#usage-input').set_input_files(invalid)
+        p.wait_for_selector('#meter-error:visible')
+        assert 'previous view' in p.locator('#meter-error').inner_text()
+        assert p.locator('button[data-act=profile]').count()==2
+        click(p,'usageBack')
+        p.wait_for_selector('#scene')
+        click(p,'usage')
+        assert p.locator('.meter-row').count()==10 and p.locator('.meter-window').count()==0 and '57%' not in p.inner_text('main')
+        # A CLI launch must also omit source text and user-supplied labels.
+        proc=subprocess.Popen(['node',ROOT/'bin/keepmine.mjs','--usage','--session',a,'--no-open'],
+                              stdout=subprocess.PIPE,text=True)
+        local=browser.new_page(locale='zh-CN',reduced_motion='reduce')
+        try:
+            proc.stdout.readline()
+            url=proc.stdout.readline().strip()
+            response=local.goto(url)
+            assert marker.encode() not in response.body()
+            assert a.name.encode() not in response.body()
+            assert '第 25' in local.locator('.meter-side-head').inner_text()
+            assert proc.wait(timeout=10)==0
+        finally:
+            if proc.poll() is None:proc.terminate()
+            local.close()
+    assert not network,network
+    assert not errors,errors
+    p.close()
+
 def cli_check(browser):
     proc = subprocess.Popen(['node', 'bin/keepmine.mjs','--demo','--turn','1','--no-open'],cwd=ROOT,stdout=subprocess.PIPE,text=True)
     try:
@@ -308,6 +398,7 @@ if __name__=='__main__':
                 check(b)
                 folder_check(b)
                 recent_check(b)
+                usage_check(b)
                 cli_check(b)
                 print('PASS',name,flush=True)
             finally:

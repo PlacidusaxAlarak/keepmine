@@ -74,3 +74,15 @@ Use the built-in control when it already handles your case. [Claude Code checkpo
 4. [Title rules](themes.py) use NFKC and case folding. The focused gate requires a control word and a subject in the same title. [Judgments](labels.py) encode the original review. A fresh run may change counts. Check new or edited items before reusing the labels. The 20-post exclusion is a sensitivity test across the eligible sample. The optional comment pass read up to eight top-level comments per selected thread. Reactions and comments never count as independent reports.
 
 [Back to KeepMine](../README.md)
+
+## Additional checks
+
+These exploratory checks use the same frozen window as the main study. They overlap with it. The counts must not be added to the main sample.
+
+- [Who replied?](results/replies.csv) Of the 27 top-level comments on the 29 directly relevant threads, GitHub identified 16 as bot posts. Three were follow-ups by the original poster. Eight came from six other user accounts and included triage. Platform account type alone cannot establish independent human authorship.
+- [A broader Discussion screen](results/discussion-review.csv) included the bodies of 953 eligible discussions. Of 89 candidates from 14 projects, two concerned control over an agent's file edits, 20 dealt with review workflows, nine offered adjacent examples and 58 had other meanings. Both directly relevant discussions came from Zed. The evidence supports precise acceptance tests. It gives little evidence of how many people would use this product.
+- [A separate usage review](results/usage-review.csv) covered all 15 Discussions and 45 Issues with at least five reactions among 1,182 wider title matches in ten coding tool and editor repositories. Eleven showed explicit comparisons of counters, tool output or transcript size. Seven concerned indicator visibility or inconsistencies. Thirty-five concerned quotas, routing or availability. Seven were outside scope. This selection favors highly reacted-to Issues, so reaction counts cannot establish relative demand across the two samples.
+
+A [Claude Code report](https://github.com/anthropics/claude-code/issues/116934) compared tool result sizes across client versions. A [Codex comparison](https://github.com/openai/codex/discussions/67329) showed how identical cache reads could coexist with different total inputs. The [usage inspector](https://placidusaxalarak.github.io/keepmine/#usage) separates these quantities and keeps recorded byte sizes distinct from tokens. A [follow-up discussion](https://github.com/openai/codex/discussions/67362) illustrates the limit of client evidence. Local logs cannot establish backend routing or the actual debit against a plan.
+
+[Chinese supplement with selection rules and limitations](supplement.md) · [Usage screen](usage.py) · [Discussion screen](conversation_scan.py) · [Reply audit](replies.py)

@@ -8,6 +8,8 @@ import { planTurn } from '../src/engine.mjs'
 import { displayText } from '../src/common.mjs'
 import { discover, discoverRecent, embed, loadWorkspace, readSessionFile, sameProject, serveOnce, verifyReview } from '../src/local.mjs'
 import { receipt } from '../src/archive.mjs'
+import { discoverUsage, embedData, readUsageFile } from '../src/local.mjs'
+import { parseUsage, usageManifest, exampleUsageLog, peakObservation } from '../src/usage.mjs'
 
 const packagePath = file => fileURLToPath(new URL('../'+file,import.meta.url))
 const version = JSON.parse(readFileSync(packagePath('package.json'),'utf8')).version
@@ -18,6 +20,8 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  keepmine --recent                  Find turns in up to 12 project sessions',
   '                                     (Codex, Claude Code and Gemini CLI)',
   '  keepmine --session PATH            Open one log, export or Git diff',
+  '  keepmine --usage --latest          Inspect recorded counts without reading your code',
+  '  keepmine --usage --session A.jsonl --compare B.jsonl',
   '',
   '  keepmine --verify review.json      Check an extracted ZIP against this project',
   '',
@@ -26,6 +30,9 @@ const help = 'KeepMine ' + version + ' · Undo one coding turn. Keep later edits
   '  --list          List available turns without reading project files',
   '  --patch         Print a reverse patch on stdout; review before applying',
   '  --json          Print a receipt without code or prompts',
+  '  --usage         Inspect Codex or Claude Code JSONL counters (--demo, --latest or --session)',
+  '  --compare PATH  Compare a second log from the same client in usage mode',
+  '  --text          Print usage highlights in this terminal',
   '  --no-open       Print a single-use local URL without opening a browser',
   '  --remap         Explicitly compare a moved session with this new root',
   '  --version       Print version',
@@ -44,11 +51,58 @@ function browser(url) {
   p.on('error',() => console.error('Open the link above in your browser.'))
   p.unref()
 }
+async function openReview(html,args) {
+  const {url}=await serveOnce(html)
+  console.log('KeepMine · local review (one use, expires in 3 minutes)\n' + url)
+  if (!args['no-open']) browser(url)
+}
+function printUsage(profile,i) {
+  const s=profile.summary, show=x=>x==null?'unknown':String(x)
+  console.log((i?'B':'A')+' · '+profile.source+' · '+s.observations+' '+profile.method)
+  if (s.observations) {
+    console.log('Input '+s.input+' · cache reads '+show(s.read)+' · other input '+show(s.other)+' · output '+s.output)
+    console.log('Median input '+s.medianInput+' · median output '+s.medianOutput)
+    const peak=peakObservation(profile.rows)
+    if (peak>=0) console.log('Highest input excluding reads '+profile.rows[peak].other+
+      ' · observation '+(peak+1)+' · log line '+profile.rows[peak].line)
+  }
+  for (const item of s.byTool) console.log(item.kind+' · '+item.count+' text results · '+item.bytes+
+    ' bytes · largest '+item.largest+' bytes at line '+item.line)
+  if (Object.keys(profile.notes).length) console.log('Coverage notes '+JSON.stringify(profile.notes))
+}
+async function inspectUsage(args) {
+  if (args.turn!==undefined || args.patch || args.list || args.remap || args.recent ||
+      args.json && args.text || [args.demo,args.latest,args.session].filter(Boolean).length>1)
+    throw new Error('Choose --usage with --latest, --session PATH or --demo. Use either --text or --json.')
+  const example=!args.latest && !args.session
+  if (args.compare && example || args.root && !args.latest)
+    throw new Error('Use --compare with --latest or --session. Only --latest needs a project root.')
+  const profiles=[]
+  if (example) profiles.push(parseUsage(exampleUsageLog()),parseUsage(exampleUsageLog(true)))
+  else if (args.latest) {
+    const found=discoverUsage(realpathSync(resolve(args.root||'.')))
+    profiles.push(found.profile)
+    if (found.skipped) console.error('Skipped '+found.skipped+' unreadable logs or logs without supported counters.')
+  } else profiles.push(readUsageFile(resolve(args.session)))
+  if (args.compare) {
+    const second=readUsageFile(resolve(args.compare))
+    if (second.source!==profiles[0].source) throw new Error('Choose a second log from the same client.')
+    profiles.push(second)
+  }
+  if (args.json) return console.log(JSON.stringify(usageManifest(profiles,example),null,2))
+  if (args.text) {
+    if (example) console.log('Synthetic example')
+    profiles.forEach(printUsage)
+    return console.log('Recorded local counters only. Tool sizes are UTF-8 bytes. Billing and routing require service records.')
+  }
+  return openReview(embedData(readFileSync(packagePath('docs/index.html'),'utf8'),{profiles,example}),args)
+}
 async function main() {
   const bool = { type: 'boolean' }
   const { values: args } = parseArgs({ options: {
     help: { ...bool, short:'h' }, version:bool, demo:bool, latest:bool, recent:bool, session:{type:'string'},
-    verify:{type:'string'}, root:{type:'string'}, turn:{type:'string'}, list:bool, patch:bool, json:bool, 'no-open':bool, remap:bool
+    verify:{type:'string'}, root:{type:'string'}, turn:{type:'string'}, list:bool, patch:bool, json:bool, 'no-open':bool, remap:bool,
+    usage:bool, compare:{type:'string'}, text:bool
   }})
   if (args.version) return console.log(version)
   if (args.help || !Object.keys(args).length) return console.log(help)
@@ -57,6 +111,8 @@ async function main() {
     const n = await verifyReview(realpathSync(resolve(args.root || '.')),resolve(args.verify))
     return console.log('Verified ' + n + ' file(s). Current bytes, proposed files and patch match this review. No changes made.')
   }
+  if (args.usage) return inspectUsage(args)
+  if (args.compare!==undefined || args.text) throw new Error('--compare and --text require --usage.')
   if ([args.demo, args.latest, args.recent, args.session].filter(Boolean).length !== 1 ||
     [args.list,args.json,args.patch].filter(Boolean).length > 1)
     throw new Error('Choose one of --session PATH, --latest, --recent, --demo and at most one output format. See --help.')
@@ -112,11 +168,12 @@ async function main() {
     return
   }
   const template = readFileSync(packagePath('docs/index.html'),'utf8')
-  const { url } = await serveOnce(args.demo && !args.turn ? template : embed(template,session,files,turn.number,recent))
-  console.log('KeepMine · local review (one use, expires in 3 minutes)\n' + url)
-  if (!args['no-open']) browser(url)
+  return openReview(args.demo && !args.turn ? template : embed(template,session,files,turn.number,recent),args)
 }
 main().catch(error => {
-  console.error('KeepMine: ' + displayText(String(error.message)).replace(/[\r\n\t]/g,' '))
+  const messages={ noUsage:'No supported usage counters or text tool results. Choose a Codex or Claude Code JSONL log.',
+    mixedLog:'Mixed clients or locations. Open one log at a time.', usageLimit:'Too many usage records for one review.' }
+  const detail=Object.hasOwn(messages,error.message)?messages[error.message]:String(error.message)
+  console.error('KeepMine: ' + displayText(detail).replace(/[\r\n\t]/g,' '))
   process.exitCode = 1
 })

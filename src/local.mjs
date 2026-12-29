@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { decodeText, limits, rootName, safePath, uniquePaths } from './common.mjs'
 import { makeSessionReader, parseSession } from './parse.mjs'
+import { makeUsageReader, parseUsage } from './usage.mjs'
 import { filePatch } from './diff.mjs'
 import { textDigest } from './archive.mjs'
 
@@ -51,6 +52,15 @@ export function readLog(file) {
 // megabytes of unrelated tool output that we can discard immediately.
 export function readSessionFile(file, options = {}) {
   if (!/\.jsonl$/i.test(file)) return parseSession(readLog(file),options)
+  return streamInput(file,makeSessionReader(options))
+}
+
+export function readUsageFile(file, options = {}) {
+  if (!/\.jsonl$/i.test(file)) return parseUsage(readLog(file),options)
+  return streamInput(file,makeUsageReader(options))
+}
+
+function streamInput(file,reader) {
   const original = lstatSync(file)
   if (!original.isFile() || original.nlink > 1 || original.size > limits.jsonl)
     throw new Error('Use a regular, unlinked JSONL file up to 512 MiB.')
@@ -59,7 +69,6 @@ export function readSessionFile(file, options = {}) {
     const stat = fstatSync(fd)
     if (!stat.isFile() || stat.nlink > 1 || stat.dev !== original.dev || stat.ino !== original.ino ||
         stat.size !== original.size) throw new Error('Session changed during open.')
-    const reader = makeSessionReader(options)
     const buffer = Buffer.alloc(limits.chunk)
     const decoder = new TextDecoder('utf-8', { fatal:true })
     let offset = 0
@@ -185,7 +194,7 @@ function candidatePaths(root, base, claude, includeGemini) {
 }
 // --latest preserves the original two-provider search and returns early.
 // --recent explicitly includes Gemini CLI and can open a bounded set of logs.
-function findSessions(root, recent) {
+function findSessions(root, recent, usage=false) {
   if (sameProject(root,homedir()) || parse(root).root === root)
     throw new Error('Search from a specific project folder, not your home or drive root.')
   const codex = resolve(process.env.CODEX_HOME || join(homedir(), '.codex'), 'sessions')
@@ -207,6 +216,13 @@ function findSessions(root, recent) {
       }
       if (item.stat.size > limits.jsonl) { skipped++; continue }
       if ((scanned += item.stat.size) > limits.jsonl) { limited = true; break }
+      if (usage) {
+        let project=''
+        const profile=readUsageFile(item.path,{onRoot:dir=>{ project=dir }})
+        if (profile.source===item.provider && sameProject(project,root) && profile.rows.length)
+          return {profile, skipped}
+        continue
+      }
       const s = readSessionFile(item.path)
       if (s.source !== item.provider || !sameProject(s.root,root) || !s.turns.length) continue
       if (!recent) return { sessions:[s], skipped, limited }
@@ -222,7 +238,8 @@ function findSessions(root, recent) {
       sessions.push(s)
     } catch { skipped++ }
   }
-  if (!sessions.length) throw new Error('No supported recent edits found for this exact folder. ' +
+  if (!sessions.length) throw new Error((usage ? 'No recent usage counters' : 'No supported recent edits') +
+    ' found for this exact folder. ' +
     (skipped ? skipped + ' unreadable or unsupported logs skipped. ' : '') +
     (limited ? 'The search reached its size limit. ' : '') + 'Try --session PATH or --demo.')
   return { sessions, skipped, limited }
@@ -237,18 +254,25 @@ export function discoverRecent(root) {
   return findSessions(root,true)
 }
 
+export function discoverUsage(root) {
+  return findSessions(root,false,true)
+}
+
 // The self-contained page receives only parsed edits and matched project files.
 // Escaping '<' also protects HTML's raw-text parser from a closing script tag.
 export function embed(html, session, files, turn, recent) {
   if (!session) return html
   const strip = s => ({ ...s, root: '', label: '' })
-  const data = JSON.stringify({
+  return embedData(html,{
     session: strip(session), files: [...files], turn,
     recent: recent && {
       others:recent.sessions.slice(1).map(strip), skipped:recent.skipped, limited:recent.limited,
       unreadable:recent.unreadable
     }
-  }).replace(/[<>&\u2028\u2029]/g,c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0'))
+  })
+}
+export function embedData(html,value) {
+  const data = JSON.stringify(value).replace(/[<>&\u2028\u2029]/g,c => '\\u' + c.charCodeAt(0).toString(16).padStart(4,'0'))
   const marker = '<script id="local-data" type="application/json">null</script>'
   if (!html.includes(marker)) throw new Error('Rebuild docs/index.html first.')
   return html.replace(marker, () => marker.replace('null', () => data))

@@ -28,6 +28,16 @@ Use `--recent --list` for turn metadata and paths without loading current projec
 
 **No usable log?** Go to Open session → **Compare three versions**. Supply the text before the edit, immediately after, and now. Or provide a unified Git diff you trust. No hooks or setup before the mistake.
 
+### Where did the tokens go?
+
+[Compare two example runs](https://placidusaxalarak.github.io/keepmine/#usage). Same output count, very different inputs. Pick a response to see cache reads, other input and the size of the preceding tool results. The command below opens a local Codex or Claude Code log for this project without reading project files.
+
+~~~sh
+npx -y github:PlacidusaxAlarak/keepmine --usage --latest
+~~~
+
+[Inspect two logs side by side or export counts](USAGE.md). Local counters cannot establish actual charges or model routing.
+
 ### Where to find the edits
 
 | Source | What to open | Evidence used |

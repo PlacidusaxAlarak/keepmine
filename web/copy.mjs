@@ -17,6 +17,10 @@ function ext(url, title, classes = '') {
 }
 function why(reason) {
   const reasons = {
+    usageFiles: ['Choose one or two session logs.', '请选择一份或两份会话日志。'],
+    usageMixed: ['Choose logs from the same client.', '请使用同一客户端的两份记录。'],
+    usageLimit: ['Use a log with up to 25,000 observations and 25,000 tool results.', '请选择观测数和工具结果数各不超过 25,000 的日志。'],
+    noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],

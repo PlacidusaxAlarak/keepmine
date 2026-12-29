@@ -1,5 +1,11 @@
 # Changes
 
+## 1.3.0
+
+- Inspect local Codex or Claude Code counters using `--usage --latest`, or compare two explicit JSONL files. [Try the synthetic example](https://placidusaxalarak.github.io/keepmine/#usage).
+- Separate cache reads from other input. Check the biggest observations, preceding text result sizes and physical record numbers. Export counts without transcript text.
+- Include the [measurement rules and limits](USAGE.md) and [supplemental GitHub research](research/README.md#additional-checks).
+
 ## 1.2.0
 
 - Use `--recent` to find an earlier request by text, path, tool or local date across up to 12 matching sessions. Press **/** to search from an open review. Deselections are kept per turn. File removal must be confirmed again when changing turns.

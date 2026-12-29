@@ -1,3 +1,4 @@
+import { jsonLines } from './records.mjs'
 import { limits, rootName, relativePath, slash, plainLabel, checkedText, uniquePaths } from './common.mjs'
 import { parseHunks, parseGitPatch } from './unified.mjs'
 
@@ -251,33 +252,9 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
         row.type === 'user' && row.content && !row.message) gemini(row, line)
   }
 
-  let lineNo = 0, tail = '', oversized = false
-  function acceptLine() {
-    if (++lineNo > limits.events) throw new Error('logLimit')
-    const raw = tail.trim()
-    tail = ''
-    if (oversized) { oversized = false; active = null; return }
-    if (!raw) return
-    let row
-    try { row = JSON.parse(raw) } catch { warn('broken'); active = null; return }
-    record(row, lineNo)
-  }
-  function push(chunk) {
-    let start = 0
-    while (start < chunk.length) {
-      const n = chunk.indexOf('\n', start)
-      const end = n < 0 ? chunk.length : n
-      if (!oversized) {
-        if (tail.length + end - start > limits.row) { oversized = true; tail = ''; warn('large') }
-        else tail += chunk.slice(start, end)
-      }
-      if (n < 0) return
-      acceptLine()
-      start = n + 1
-    }
-  }
+  const stream = jsonLines(record,reason=>{ warn(reason); active=null })
   function finish() {
-    if (tail || oversized) acceptLine()
+    stream.finish()
     if (commands.size) result.warnings.shell = commands.size
     if (pending.size) result.warnings.unconfirmed = pending.size
     if (!result.source) throw new Error('unknownFormat')
@@ -287,7 +264,7 @@ export function makeSessionReader({ root = '', label = '' } = {}) {
     result.turns = result.turns.filter(t => t.edits.length)
     return result
   }
-  return { push, record, patch, finish }
+  return { push:stream.push, record, patch, finish }
 }
 
 export function parseSession(input, options) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YSJhPBifTkmvHiJZowxCRhBGVOZmk0bcXAIis7iXSRA='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pygLFeK9ORgEN6DOJaD1FvNeblfOli9WepTQTbS/GCY='; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; connect-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Undo one AI coding turn and keep your later edits. Preview a reverse patch from a local Codex, Claude Code, Gemini CLI or OpenCode session. No installation beforehand.">
 <meta name="theme-color" content="#f8f8f5">
@@ -399,8 +399,8 @@ textarea{resize:vertical}
   footer{flex-direction:column;align-items:flex-start;gap:5px;padding-top:15px}
 }
 @media(max-width:390px){
-  nav:has(button[data-act=home]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
-  nav:has(button[data-act=home]) .star .icon{display:block}
+  nav:has(button[data-act=home],button[data-act=usageBack]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
+  nav:has(button[data-act=home],button[data-act=usageBack]) .star .icon{display:block}
   .hero p,:lang(zh-CN) .hero p{font-size:14px}
   .segment button{padding-inline:7px}.studio-tools{gap:3px}
   .example-name{font-size:12px}.sky-label{font-size:10px;top:7px}
@@ -424,6 +424,123 @@ textarea{resize:vertical}
 
 .block-head{gap:7px;flex-wrap:wrap}
 .copy-earlier{color:#525b54;font-size:12px;min-height:24px;margin-right:auto;margin-left:4px}
+/* Numeric usage view. One common input scale across both runs. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.under-actions,.meter-toolbar,.meter-identity,.usage-chart-head,.meter-key,.meter-key span,.meter-pages,.meter-side-head,.meter-side dl div,.meter-caveat{display:flex;align-items:center;gap:12px}
+.under-actions{gap:21px;flex-wrap:wrap}
+.usage{max-width:1050px;margin-inline:auto;font-variant-numeric:tabular-nums}
+.usage .desk-head{margin-bottom:12px}
+.meter-description,.meter-breakdown>p,.meter-details p{color:#4e5850;font-size:14px;line-height:1.62}
+.meter-toolbar,.usage-chart-head,.meter-pages,.meter-side-head,.meter-side dl div{justify-content:space-between}
+.meter-toolbar{margin:22px 0 13px;flex-wrap:wrap}
+.meter-identity{font-size:13.5px;color:#485249;font-weight:530}
+.meter-toolbar .text-btn{gap:5px}
+.meter-warnings{margin-top:0}
+.usage-chart,.meter-breakdown{border:1px solid var(--line);border-radius:15px;background:white;min-width:0}
+.usage-chart{overflow:hidden;box-shadow:0 5px 16px #25231907}
+.usage-chart-head{padding:22px 25px 13px}
+.usage-chart h2{font-size:34px;line-height:1.17;letter-spacing:-.05em;margin-top:6px}
+.usage-chart h2 small{font-size:15px;letter-spacing:-.01em;font-weight:500;color:#555d54}
+.usage-chart-head .btn{font-size:13px;padding:0 13px;min-height:38px}
+.meter-key{flex-wrap:wrap;font-size:12px;gap:7px 18px;color:#535b54;padding:0 25px 16px;border-bottom:1px solid var(--line)}
+.meter-key span{gap:6px}.meter-key span:last-child{margin-left:auto}
+.meter-key i{width:14px;height:10px;border-radius:2px}
+.uncached{background:#d34316}
+.cached{background:repeating-linear-gradient(115deg,#66877f 0 3px,#c7dbd6 3px 6px)}
+.unknown{background:#697872}
+.meter-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(299px,1fr)}
+.meter-graph{padding:16px;min-width:0}
+.meter-row,.meter-columns{display:grid;grid-template-columns:36px minmax(10px,1fr) minmax(65px,auto) minmax(59px,auto);gap:10px;align-items:center;text-align:right;min-width:0;padding:0 11px;width:100%;border-radius:7px;color:#353f38}
+.meter-columns{grid-template-columns:36px minmax(10px,1fr) 70px 64px;min-height:28px;font-size:12px;color:#596359;margin-bottom:4px}
+.meter-columns span:nth-child(-n+2),.meter-number{text-align:left}
+.meter-row{min-height:39px;border:1px solid transparent;font:12.5px var(--mono);grid-template-columns:35px minmax(10px,1fr) 70px 63px;position:relative}
+.meter-number{color:#575f59}
+.meter-row:hover{background:#f6f8f4}
+.meter-row[aria-pressed=true]{border-color:#51907d;background:#f0faf5;font-weight:600;color:#13503c}
+.meter-row:focus-visible{z-index:1;outline-offset:0}
+.meter-track{min-width:0;overflow:hidden;display:flex;height:15px;border-radius:2px;background:#f2f3ef}
+.meter-track i{display:block;flex:none}
+.meter-pages{margin-top:6px;font-size:12px;color:#5b665c}
+.meter-side{background:#f9faf7;border-left:1px solid var(--line);padding:23px 24px;min-width:0}
+.meter-side-head{color:var(--green);font-size:15px;flex-wrap:wrap;gap:4px}
+.meter-side-head span{color:#59665b;font:12px var(--mono)}
+.meter-side dl{margin:14px 0}
+.meter-side dl div{font-size:13px;padding:5px 0}
+.meter-side dt{color:#4e584f}
+.meter-side dd{margin:0;font:13px var(--mono)}
+.meter-side dl div:nth-child(3) dt,.meter-side dl div:nth-child(3) dd{color:#9f3411;font-weight:610}
+.meter-delta{display:flex;justify-content:space-between;align-items:center;gap:9px;font-size:12.5px;line-height:1.4;color:#71421b;background:#ffefdf;border-radius:8px;padding:11px 12px}
+.meter-delta strong{font:600 13.5px var(--mono);color:#902811}
+.meter-event{border-top:1px solid var(--line);margin-top:19px;padding-top:15px;line-height:1.55;font-size:13px}
+.meter-event b{font-size:13.5px}
+.meter-event p{margin-top:4px}
+.meter-event small{display:block;margin-top:6px;font-size:12px;color:#5d675b}
+.meter-caveat{align-items:flex-start;color:#536050;font-size:13px;margin:15px 2px 24px;gap:7px}
+.meter-caveat .icon{margin-top:2px}
+.meter-window{margin:12px 0;padding:12px 16px;font-size:13.5px;border-radius:9px;background:#ecefe8}
+.meter-breakdown{padding:22px 24px;margin:17px 0}
+.meter-breakdown h2{font-size:21px;margin-bottom:6px}
+.meter-breakdown .footnote{font-size:12.5px;margin:12px 0 0}
+.usage-table{max-width:100%;overflow:auto;margin-top:15px}
+.usage-table table{width:100%;border-collapse:collapse;text-align:right;font-size:13.5px}
+.usage-table thead{background:#f4f5f1}
+.usage-table th,.usage-table td{padding:9px 14px}
+.usage-table tbody tr+tr{border-top:1px solid #eceee9}
+.usage-table th:first-child{text-align:left}
+.usage-table tbody th{font-weight:460}
+.usage-table td{font:13px var(--mono)}
+.usage-table:not(.tools) td{width:23%}
+.usage-table small{display:block;color:#5f655f;font-weight:450}
+.meter-details>summary{cursor:pointer;font-size:14px;font-weight:560}
+.meter-details p{margin-top:10px}
+#meter-error,#meter-progress{border-radius:10px;margin-top:14px;font-size:14px;padding:12px 15px;background:#ffefe7;color:#942d13}
+#meter-progress{color:#245643;background:#e4f6ed}
+@media(max-width:940px){
+  .meter-layout{grid-template-columns:minmax(0,1fr) 272px}
+  .meter-side{padding:20px 15px}
+  .meter-graph{padding:14px 10px}
+  .meter-row,.meter-columns{gap:7px;padding-inline:8px}
+}
+@media(max-width:760px){
+  .meter-layout{display:block}
+  .meter-side{border-left:none;border-top:1px solid var(--line);padding:18px 20px}
+  .usage-chart-head{padding:18px 17px 12px}
+  .meter-description{font-size:13px}
+  .usage-chart h2{font-size:30px}
+  .usage-chart h2 small{font-size:13px}
+  .meter-key{padding-inline:17px;gap:7px 12px}
+  .meter-key span:last-child{margin-left:0}
+  .meter-row{min-height:44px}
+  .meter-breakdown{padding:17px}
+  .meter-breakdown h2{font-size:18px}
+  .meter-breakdown>p,.meter-details p{font-size:13px}
+  .usage-table table{font-size:12.5px}
+  .usage-table th,.usage-table td{padding:9px 7px}
+  .usage-table td{font-size:12px}
+  .usage-table:not(.tools) td{width:auto}
+  .meter-breakdown .footnote{font-size:12px}
+  .meter-identity{font-size:12.5px}
+}
+@media(max-width:540px){
+  .usage-chart-head{align-items:flex-start;padding-inline:13px}
+  .usage-chart-head .eyebrow{font-size:10px;letter-spacing:.025em}
+  .usage-chart-head .btn{font-size:12px;min-height:34px;flex:none;padding-inline:9px}
+  .usage-chart-head .icon{display:none}
+  .meter-row,.meter-columns{grid-template-columns:21px minmax(25px,1fr) 62px 56px;gap:4px;padding-inline:4px;font-size:11.5px}
+  .meter-row span,.meter-row strong{overflow-wrap:anywhere}
+  .meter-graph{padding:11px 6px}
+  .meter-track{height:14px}
+  .meter-key{padding:0 13px 10px;font-size:11.5px}
+  .meter-identity{gap:7px;flex-wrap:wrap}
+  .meter-toolbar{gap:4px 8px}
+  .meter-toolbar .text-btn{font-size:12px}
+  .meter-toolbar .segment button{padding-inline:9px;font-size:12px}
+  .meter-breakdown{padding:14px 10px}
+  .usage-table td{font-size:11.5px}
+  .usage-table th,.usage-table td{padding:8px 4px}
+  .usage-table td{overflow-wrap:anywhere}
+  .under-actions{gap:11px}
+}
 /* Geist
 Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)
 
@@ -529,7 +646,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE. */</style>
 <script id="local-data" type="application/json">null</script>
 <script>(() => { 'use strict';
 const MARK = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 36 36\" fill=\"none\">\n  <rect width=\"36\" height=\"36\" rx=\"10\" fill=\"#ef5422\"/>\n  <path d=\"M14.7 7.5 7 15l7.7 7.5M8 15h12a8 8 0 0 1 8 8v3\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.5\"/>\n  <path d=\"M9 27h9\" stroke=\"#ffccab\" stroke-width=\"3.5\" stroke-linecap=\"round\"/>\n</svg>";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 const DEMO = {"log":"{\"timestamp\":\"2026-12-10T14:32:00.000Z\",\"type\":\"session_meta\",\"payload\":{\"cwd\":\"/demo/coast\",\"id\":\"coast\"}}\n{\"timestamp\":\"2026-12-10T14:32:01.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:32:02.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Simplify the night sky\"}]}}}\n{\"timestamp\":\"2026-12-10T14:32:03.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"one\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-one\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -1,7 +1,7 @@\\n {\\n   \\\"sky\\\": {\\n-    \\\"aurora\\\": true,\\n+    \\\"aurora\\\": false,\\n     \\\"moon\\\": \\\"crescent\\\",\\n-    \\\"stars\\\": 320,\\n+    \\\"stars\\\": 18,\\n     \\\"color\\\": \\\"indigo\\\"\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:32:04.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"one\"}}\n{\"timestamp\":\"2026-12-10T14:37:05.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\",\"turn_id\":\"two\"}}\n{\"timestamp\":\"2026-12-10T14:37:06.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"UserMessage\",\"content\":[{\"type\":\"text\",\"text\":\"Add a sailboat\"}]}}}\n{\"timestamp\":\"2026-12-10T14:37:07.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"turn_id\":\"two\",\"item\":{\"type\":\"FileChange\",\"id\":\"patch-two\",\"status\":\"completed\",\"changes\":{\"/demo/coast/scene.json\":{\"type\":\"update\",\"unified_diff\":\"@@ -7,5 +7,5 @@\\n   },\\n   \\\"sea\\\": {\\n-    \\\"sailboat\\\": false,\\n+    \\\"sailboat\\\": true,\\n     \\\"wind\\\": 6\\n   },\\n\"}}}}}\n{\"timestamp\":\"2026-12-10T14:37:08.000Z\",\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\",\"turn_id\":\"two\"}}","current":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 18,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n","conflict":"{\n  \"sky\": {\n    \"aurora\": false,\n    \"moon\": \"crescent\",\n    \"stars\": 88,\n    \"color\": \"indigo\"\n  },\n  \"sea\": {\n    \"sailboat\": true,\n    \"wind\": 6\n  },\n  \"shore\": {\n    \"lighthouse\": true\n  }\n}\n"};
 
 // src/common
@@ -625,6 +742,42 @@ function plainLabel(value, max = 100) {
 function displayText(value) {
   return value.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]|\r(?!\n)/g,
     s => '⟦U+' + s.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0') + '⟧')
+}
+
+// src/records
+
+// Incrementally decode JSONL by physical record. Never parse a suffix of a
+// skipped, oversized line, even if that suffix looks like another JSON value.
+function jsonLines(record,warn) {
+  let lineNo = 0, tail = '', oversized = false
+  function acceptLine() {
+    if (++lineNo > limits.events) throw new Error('logLimit')
+    const raw = tail.trim()
+    tail = ''
+    if (oversized) { oversized = false; return }
+    if (!raw) return
+    let row
+    try { row = JSON.parse(raw) } catch { warn('broken'); return }
+    record(row, lineNo)
+  }
+  function push(chunk) {
+    let start = 0
+    while (start < chunk.length) {
+      const n = chunk.indexOf('\n', start)
+      const end = n < 0 ? chunk.length : n
+      if (!oversized) {
+        if (tail.length + end - start > limits.row) { oversized = true; tail = ''; warn('large') }
+        else tail += chunk.slice(start, end)
+      }
+      if (n < 0) return
+      acceptLine()
+      start = n + 1
+    }
+  }
+  function finish() {
+    if (tail || oversized) acceptLine()
+  }
+  return { push, finish }
 }
 
 // src/diff
@@ -884,6 +1037,7 @@ function parseGitPatch(text) {
 // src/parse
 
 
+
 const isText = x => typeof x === 'string'
 function labelOf(content) {
   if (Array.isArray(content)) return plainLabel(content.find(c => c && isText(c.text))?.text)
@@ -1134,33 +1288,9 @@ function makeSessionReader({ root = '', label = '' } = {}) {
         row.type === 'user' && row.content && !row.message) gemini(row, line)
   }
 
-  let lineNo = 0, tail = '', oversized = false
-  function acceptLine() {
-    if (++lineNo > limits.events) throw new Error('logLimit')
-    const raw = tail.trim()
-    tail = ''
-    if (oversized) { oversized = false; active = null; return }
-    if (!raw) return
-    let row
-    try { row = JSON.parse(raw) } catch { warn('broken'); active = null; return }
-    record(row, lineNo)
-  }
-  function push(chunk) {
-    let start = 0
-    while (start < chunk.length) {
-      const n = chunk.indexOf('\n', start)
-      const end = n < 0 ? chunk.length : n
-      if (!oversized) {
-        if (tail.length + end - start > limits.row) { oversized = true; tail = ''; warn('large') }
-        else tail += chunk.slice(start, end)
-      }
-      if (n < 0) return
-      acceptLine()
-      start = n + 1
-    }
-  }
+  const stream = jsonLines(record,reason=>{ warn(reason); active=null })
   function finish() {
-    if (tail || oversized) acceptLine()
+    stream.finish()
     if (commands.size) result.warnings.shell = commands.size
     if (pending.size) result.warnings.unconfirmed = pending.size
     if (!result.source) throw new Error('unknownFormat')
@@ -1170,7 +1300,7 @@ function makeSessionReader({ root = '', label = '' } = {}) {
     result.turns = result.turns.filter(t => t.edits.length)
     return result
   }
-  return { push, record, patch, finish }
+  return { push:stream.push, record, patch, finish }
 }
 
 function parseSession(input, options) {
@@ -1616,6 +1746,301 @@ function findTurns(rows, raw, limit=60) {
   return { results, count }
 }
 
+// src/usage
+
+
+// Usage mode is deliberately separate from file recovery. Its results may
+// contain only fixed labels, numbers, nulls, booleans and numeric versions.
+// Do not pass prompts, identifiers, tool text, names or paths through to UI.
+const profileMax = 25_000
+const meterFields = ['input','output','read','write','reasoning']
+const counter = n => Number.isSafeInteger(n) && n >= 0 && n <= 50_000_000_000
+const idKey = s => typeof s === 'string' && s.length <= 200 ? s : ''
+const countOrNull = n => n == null ? null : n
+
+function validCounts(input,output,read,write,reasoning) {
+  if (!counter(input) || !counter(output) || ![read,write,reasoning].every(n=>n===null || counter(n)) ||
+      (read || 0)+(write || 0)>input || (reasoning || 0)>output) return null
+  return { input, output, read, write, reasoning }
+}
+
+// Codex reads and writes are subsets of input. Reasoning is part of output.
+function codexCounters(u) {
+  if (!u || !counter(u.input_tokens) || !counter(u.output_tokens) ||
+      u.total_tokens != null && u.input_tokens + u.output_tokens !== u.total_tokens) return null
+  return validCounts(u.input_tokens,u.output_tokens,countOrNull(u.cached_input_tokens),
+    countOrNull(u.cache_write_input_tokens),countOrNull(u.reasoning_output_tokens))
+}
+
+// Claude's input_tokens excludes both cache fields. Avoid inferring zero
+// when a client does not record them. The cache_creation subfields are a
+// breakdown of writes and must never be added a second time.
+function claudeCounters(u) {
+  if (!u) return null
+  const {input_tokens:fresh,cache_read_input_tokens:read,cache_creation_input_tokens:write}=u
+  if (![fresh,read,write].every(counter)) return null
+  return validCounts(fresh+read+write,u.output_tokens,read,write,countOrNull(u.output_tokens_details?.thinking_tokens))
+}
+
+function differenceCounts(a,b) {
+  const values=meterFields.map(k=>a[k]===null || b[k]===null ? null : b[k]-a[k])
+  return validCounts(...values)
+}
+
+function usageTool(name) {
+  if (['exec_command','shell','shell_command','write_stdin','Bash','PowerShell'].includes(name)) return 'shell'
+  if (['read_file','Read','Glob','Grep','list_dir','grep_files'].includes(name)) return 'read'
+  if (['apply_patch','Edit','Write','MultiEdit','NotebookEdit'].includes(name)) return 'edit'
+  if (['web_search','WebSearch','WebFetch'].includes(name)) return 'web'
+  return 'other'
+}
+
+const usageEncoder = new TextEncoder()
+function resultBytes(content) {
+  if (typeof content==='string') return usageEncoder.encode(content).byteLength
+  if (!Array.isArray(content)) return null
+  let bytes=0, any=false
+  for (const c of content) if (c?.type==='text' && typeof c.text==='string') {
+    bytes+=usageEncoder.encode(c.text).byteLength
+    any=true
+  }
+  return any?bytes:null
+}
+
+function usageWindow(slot,line) {
+  if (!slot || !Number.isFinite(slot.used_percent) || slot.used_percent < 0 || slot.used_percent > 100 ||
+      !Number.isInteger(slot.window_minutes) || slot.window_minutes <= 0 || slot.window_minutes>525600) return null
+  return {line, minutes:slot.window_minutes, percent:slot.used_percent}
+}
+
+function aggregateCount(rows,key) {
+  let n=0
+  for (const row of rows) {
+    if (row[key]===null) return null
+    n+=row[key]
+  }
+  return rows.length?n:null
+}
+
+function medianMeter(values) {
+  if (!values.length || values.includes(null)) return null
+  const list=values.slice().sort((a,b)=>a-b)
+  const mid=list.length>>1
+  return list.length%2?list[mid]:(list[mid]+list[mid-1])/2
+}
+
+function usageSummary(rows,tools) {
+  const totals=Object.fromEntries(meterFields.map(k=>[k,aggregateCount(rows,k)]))
+  const total=rows.length ? totals.input+totals.output : null
+  const other=totals.read===null ? null : totals.input-totals.read
+  const rate=totals.input && totals.read!==null ? Math.round(10000*totals.read/totals.input)/100 : null
+  const byTool=new Map()
+  for (const item of tools) {
+    const group=byTool.get(item.kind)||{kind:item.kind,count:0,bytes:0,largest:0,line:item.line}
+    group.count++
+    group.bytes+=item.bytes
+    if (group.largest<item.bytes) { group.largest=item.bytes; group.line=item.line }
+    byTool.set(item.kind,group)
+  }
+  return {
+    observations:rows.length, ...totals, total, other, cacheReadPercent:rate,
+    medianInput:medianMeter(rows.map(r=>r.input)),
+    medianOther:medianMeter(rows.map(r=>r.other)),
+    medianOutput:medianMeter(rows.map(r=>r.output)),
+    toolResults:tools.length, toolBytes:tools.length ? tools.reduce((sum,t)=>sum+t.bytes,0) : null,
+    medianToolBytes:medianMeter(tools.map(t=>t.bytes)),
+    byTool:[...byTool.values()].sort((a,b)=>b.bytes-a.bytes)
+  }
+}
+
+function makeUsageReader({onRoot}={}) {
+  let source='', root='', mixedRoots=false, previous=null, ended=false
+  const modern=new Map(), legacy=[], oldWarnings={}, notes={}
+  const pending=new Map(), seen=new Set(), tools=[], versions=new Set()
+  let primary=null, secondary=null, modernSeen=false
+  function warn(key,where=notes) { where[key]=(where[key]||0)+1 }
+  function agent(name) {
+    if (source && name!==source) throw new Error('mixedLog')
+    source=name
+  }
+  function location(cwd) {
+    if (typeof cwd!=='string' || !cwd || cwd.length>2048) return
+    const next=rootName(cwd)
+    if (root && next!==root) mixedRoots=true
+    else root=next
+  }
+  function version(s) {
+    if (versions.size<8 && typeof s==='string' && /^\d{1,3}\.\d{1,4}\.\d{1,4}$/.test(s)) versions.add(s)
+  }
+  function request(id,name) {
+    if (pending.size>=profileMax*2 && !pending.has(id)) throw new Error('usageLimit')
+    if (idKey(id)) pending.set(id,usageTool(name))
+  }
+  function output(id,text,line) {
+    if (!idKey(id) || seen.has(id)) return
+    const bytes=resultBytes(text)
+    if (bytes===null) return warn('nonText')
+    if (tools.length>=profileMax) throw new Error('usageLimit')
+    seen.add(id)
+    tools.push({line,kind:pending.get(id) || 'other',bytes})
+    pending.delete(id)
+  }
+  function response(id,counts,line) {
+    if (!id || !counts || counts.input+counts.output===0) return warn('invalid')
+    const prior=modern.get(id)
+    if (prior) {
+      if (meterFields.every(k=>prior[k]===counts[k])) return warn('copies')
+      if (source==='Codex') {
+        // A repeated response ID with conflicting data is unreliable.
+        prior.omit=true
+        return warn('conflicts')
+      }
+      // Claude can write one message several times as it streams. Count
+      // its last complete counters once, preserving the original ordering.
+      Object.assign(prior,counts,{lastLine:line})
+      return warn('updates')
+    }
+    if (modern.size>=profileMax) throw new Error('usageLimit')
+    modern.set(id,{line,...counts})
+  }
+  function snapshot(p,line) {
+    const limit=p.rate_limits
+    if (limit && (!limit.limit_id || limit.limit_id==='codex')) {
+      primary=usageWindow(limit.primary,line) || primary
+      secondary=usageWindow(limit.secondary,line) || secondary
+    }
+    if (modernSeen || !p.info) return
+    const total=codexCounters(p.info.total_token_usage)
+    if (!total) return warn('invalid',oldWarnings)
+    const prior=previous
+    if (total.input+total.output===0) {
+      if (prior) warn('reset',oldWarnings)
+      return
+    }
+    let change=total
+    if (prior) {
+      if (prior.input===total.input && prior.output===total.output) return warn('copies',oldWarnings)
+      change=differenceCounts(prior,total)
+      // Keep the previous high water mark. A lower snapshot might be a
+      // replay of an older observation, and a later recovery must not count
+      // the same tokens twice. A real reset may leave a gap, which we flag.
+      if (!change) return warn('reset',oldWarnings)
+    } else {
+      const last=codexCounters(p.info.last_token_usage)
+      if (last && (last.input!==total.input || last.output!==total.output)) {
+        if (last.input>total.input || last.output>total.output) return warn('invalid',oldWarnings)
+        change=last
+        warn('partial',oldWarnings)
+      }
+    }
+    previous=total
+    if (legacy.length>=profileMax) throw new Error('usageLimit')
+    legacy.push({line,...change})
+  }
+  function record(row,line) {
+    if (!row || typeof row!=='object') return warn('broken')
+    const p=row.payload
+    if (row.type==='session_meta') {
+      agent('Codex'); location(p?.cwd); version(p?.cli_version)
+    } else if (row.type==='turn_context') {
+      agent('Codex'); location(p?.cwd)
+    } else if (row.type==='token_usage_record') {
+      agent('Codex')
+      if (!modernSeen && legacy.length) warn('earlierSnapshots')
+      modernSeen=true
+      response(idKey(p?.response_id),codexCounters(p?.usage),line)
+    } else if (row.type==='event_msg' && p?.type==='token_count') {
+      agent('Codex')
+      snapshot(p,line)
+    } else if (row.type==='response_item' && p) {
+      agent('Codex')
+      if (['function_call','custom_tool_call'].includes(p.type)) request(p.call_id,p.name)
+      if (['function_call_output','custom_tool_call_output'].includes(p.type)) output(p.call_id,p.output,line)
+    } else if ((row.type==='user' || row.type==='assistant') && row.message) {
+      agent('Claude Code'); location(row.cwd); version(row.version)
+      const message=row.message
+      if (row.type==='assistant' && message.usage)
+        response(idKey(message.id) || idKey(row.requestId),claudeCounters(message.usage),line)
+      if (!Array.isArray(message.content)) return
+      for (const item of message.content) {
+        if (row.type==='assistant' && item?.type==='tool_use') request(item.id,item.name)
+        if (row.type==='user' && item?.type==='tool_result') output(item.tool_use_id,item.content,line)
+      }
+    }
+  }
+  const stream=jsonLines(record,warn)
+  function finish() {
+    if (ended) throw new Error('noUsage')
+    ended=true
+    stream.finish()
+    if (!source) throw new Error('noUsage')
+    if (!mixedRoots && root) onRoot?.(root)
+    if (mixedRoots) warn('roots')
+    const fallback=source==='Codex' && !modernSeen
+    if (fallback) Object.assign(notes,oldWarnings)
+    const rows=fallback ? legacy : [...modern.values()].filter(r=>!r.omit)
+    if (!rows.length && !tools.length) throw new Error('noUsage')
+    let i=0
+    for (const row of rows) {
+      row.other=row.read===null?null:row.input-row.read
+      row.beforeBytes=null
+      row.beforeResults=0
+      while (i<tools.length && tools[i].line<row.line) {
+        row.beforeBytes=(row.beforeBytes || 0)+tools[i++].bytes
+        row.beforeResults++
+      }
+    }
+    return { format:'keepmine/usage/1', source, method:!rows.length?'tools':fallback?'intervals':
+      source==='Codex'?'responses':'messages',versions:[...versions],
+      notes,summary:usageSummary(rows,tools),rows,tools,windows:[primary,secondary].filter(Boolean) }
+  }
+  return {push:stream.push,finish}
+}
+
+function parseUsage(text,options) {
+  if (typeof text!=='string' || text.length>limits.log) throw new Error('logLimit')
+  const reader=makeUsageReader(options)
+  reader.push(text)
+  return reader.finish()
+}
+
+// The JSON export intentionally omits account-level percentage snapshots.
+function usageManifest(profiles,example=false) {
+  return {format:'keepmine/usage-bundle/1',example,
+    runs:profiles.map(({windows,...rest})=>rest)}
+}
+
+function peakObservation(rows,metric='other') {
+  let best=-1
+  for (let i=0;i<rows.length;i++) if (rows[i][metric]!=null && (best<0 || rows[i][metric]>rows[best][metric])) best=i
+  return best
+}
+
+// Synthetic stream for the optional usage example. Both runs have the same
+// number of calls. In A the sixth call follows a long shell result and has
+// no cache reads. No network, customer or billing data is used.
+function exampleUsageLog(smaller=false) {
+  const inputs=smaller ? [3200,4180,5620,6325,7180,8060,9480,10150,11300,12160] :
+    [3200,4180,5620,6325,7180,29840,31260,31930,33080,33940]
+  const reads=smaller ? [0,2944,3968,5376,6016,6912,7808,9216,9856,11008] :
+    [0,2944,3968,5376,6016,0,29568,30976,31616,32896]
+  const out=[440,198,290,105,228,412,122,340,275,85]
+  const resultSizes=[0,1250,784,410,1468,smaller?1180:82032,524,824,1084,480]
+  const lines=[{type:'session_meta',payload:{cli_version:'0.177.4',cwd:'/demo/coast'}}]
+  for (const [i,input_tokens] of inputs.entries()) {
+    const call_id='example-'+i
+    if (i) {
+      lines.push({type:'response_item',payload:{type:'function_call',call_id,name:i%2?'exec_command':'read_file'}})
+      lines.push({type:'response_item',payload:{type:'function_call_output',call_id,output:'x'.repeat(resultSizes[i])}})
+    }
+    lines.push({type:'token_usage_record',payload:{response_id:call_id,usage:{
+      input_tokens, output_tokens:out[i], cached_input_tokens:reads[i],
+      reasoning_output_tokens:Math.floor(out[i]/4), cache_write_input_tokens:0,total_tokens:input_tokens+out[i]
+    }}})
+  }
+  return lines.map(x=>JSON.stringify(x)).join('\n')+'\n'
+}
+
 // web/coast
 // The demo is drawn from the two scene.json strings produced by planTurn.
 // This painter only ever sees the built-in example, never a user's program.
@@ -1896,6 +2321,7 @@ function paintCoast(scene) {
 
 // web/icons
 const shapes = {
+  meter: '<path d="M4 4v16h17M8 16v-4m5 4V6m5 10V9"/>',
   star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3L7.5 14 3 9.6l6.2-.9z"/>',
   open: '<path d="M3 18V6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 18l2.4-6.1A1.5 1.5 0 0 1 6.8 11H22l-2.6 7.6A2 2 0 0 1 17.5 20H5a2 2 0 0 1-2-2Z"/>',
   terminal: '<path d="m5 6 6 6-6 6m8 0h7"/>',
@@ -1951,6 +2377,10 @@ function ext(url, title, classes = '') {
 }
 function why(reason) {
   const reasons = {
+    usageFiles: ['Choose one or two session logs.', '请选择一份或两份会话日志。'],
+    usageMixed: ['Choose logs from the same client.', '请使用同一客户端的两份记录。'],
+    usageLimit: ['Use a log with up to 25,000 observations and 25,000 tool results.', '请选择观测数和工具结果数各不超过 25,000 的日志。'],
+    noUsage: ['No supported counters or tool results. Try a Codex or Claude Code JSONL log.', '未找到支持的计数或工具结果。请使用 Codex 或 Claude Code 的 JSONL 日志。'],
     identical: ['Before and after are identical. Check both versions.', '修改前与修改后完全相同。请核对版本。'],
     ambiguous: ['Multiple possible locations. Left untouched.', '存在多个可能的位置，已保留当前内容。'],
     overlap: ['The edited lines or their context changed. Kept current text.', '目标行或上下文有变，已保留当前文本。'],
@@ -2091,9 +2521,10 @@ function renderDemo() {
       (demo.undone ? button('back',icon('reset'),'square',aria(L('Compare again','重新对比'))) : '') +
       '</div></div></div></div></section>' +
     '<div class="under"><span>' + icon('shield',17) + L('Local processing. Your files stay on this device.','仅在本机处理，文件不会上传。') +
-    '</span>' + (demo.conflict || demo.undone || !scene ?
+    '</span><div class="under-actions">'+button('usage',icon('meter',15)+L('Inspect tokens','分析用量'),'text-btn')+
+    (demo.conflict || demo.undone || !scene ?
       button('inspect',L('Inspect these edits','逐行审阅这次改动') + icon('arrow',15),'text-btn') :
-      button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn')) + '</div>' +
+      button('how',L('How does it work?','查看工作原理') + icon('arrow',15),'text-btn')) + '</div></div>' +
     '<div class="formats" aria-label="Formats">' + ['Codex','Claude Code','Gemini CLI','OpenCode','Git diff'].map(name =>
       '<span>' + name + '</span>').join('') + '</div>'
   if (scene) showLandscape(JSON.parse(live), JSON.parse(demoPlan.files[0].proposed))
@@ -2315,7 +2746,7 @@ function chooseTurn(group,index,file=0) {
 }
 
 document.addEventListener('keydown',event=>{
-  if (!review || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
+  if (!review || meter || busy || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return
   if (!modal.open) {
     if (event.key==='/' && !event.target.closest('input,textarea,select,[contenteditable]')) {
       event.preventDefault()
@@ -2341,6 +2772,317 @@ document.addEventListener('keydown',event=>{
   }
 })
 
+// web/usage
+// Optional, read-only meter for a log the user chose. The shared parser
+// returns a bounded numeric profile and never passes message text to this view.
+let meter=null
+const meterPage=10
+const fmtCount=n=>n==null?'—':n.toLocaleString('en-US',{maximumFractionDigits:2})
+const pctCount=n=>n==null?'—':fmtCount(n)+'%'
+function runName(i) { return L('Run ','记录 ')+(i===0?'A':'B') }
+function meterMethod(profile,n) {
+  if (profile.method==='intervals') return quantity(n,'interval','intervals','个观测区间')
+  if (profile.method==='messages') return quantity(n,'message','messages','条助手消息')
+  return quantity(n,'response','responses','次响应')
+}
+function categoryName(kind) {
+  return {read:L('File reads','文件读取'),edit:L('Edits','文件编辑'),shell:L('Shell','终端'),
+    web:L('Web','网页'),other:L('Other','其他')}[kind] || L('Other','其他')
+}
+function profilePeak(profile) {
+  const field=profile.summary.other===null?'input':'other'
+  return {index:peakObservation(profile.rows,field),field}
+}
+function chooseProfile(active) {
+  const peak=profilePeak(meter.profiles[active])
+  meter.active=active
+  meter.selected=Math.max(0,peak.index)
+  meter.page=Math.floor(meter.selected/meterPage)
+}
+function showUsage(profiles,example=false) {
+  if (!profiles) {
+    profiles=[parseUsage(exampleUsageLog()),parseUsage(exampleUsageLog(true))]
+    example=true
+  }
+  meter={profiles,example}
+  chooseProfile(0)
+  stopMotion()
+  if (modal.open) modal.close()
+  renderShell()
+  renderUsage()
+  window.scrollTo(0,0)
+}
+function meterNotes(profile) {
+  const labels={
+    copies:L('Repeated records counted once','重复记录只计一次'),
+    conflicts:L('Inconsistent Codex response IDs dropped','同一响应 ID 的计数矛盾，已排除'),
+    updates:L('Updated Claude message counters counted at last complete reading','同一条 Claude 消息使用最后一次完整计数'),
+    reset:L('Counter decreased. Only growth past the previous reading is counted. Some usage may be missing.','累计计数回退，仅计超出上一次有效读数的增量，可能漏计。'),
+    earlierSnapshots:L('Earlier snapshots excluded in favor of individual responses','已有逐次响应记录，排除早期快照'),
+    partial:L('Earlier history unavailable. Started with the last reported interval','开头缺少更早记录，从首个可核对的区间起算'),
+    roots:L('Workspace paths changed inside this log','日志中工作目录发生变化'),
+    nonText:L('Results without supported text skipped','已跳过没有受支持文本的工具结果'),
+    invalid:L('Incomplete or inconsistent counters skipped','跳过不完整或矛盾的计数'),
+    broken:why('broken'),large:why('large')
+  }
+  const entries=Object.entries(profile.notes)
+  if (!entries.length) return ''
+  const incomplete=entries.some(([k])=>!['copies','updates'].includes(k))
+  return '<details class="warnings meter-warnings"><summary>'+icon('warn',15)+
+    (incomplete?L('Partial coverage · check exclusions','覆盖不完整，请检查排除项'):L('Duplicate records handled','已处理重复记录'))+
+    '</summary><ul>'+entries.map(([k,v])=>'<li>'+v+' × '+esc(labels[k]||why(k))+'</li>').join('')+'</ul></details>'
+}
+
+function measureTable(items,headers,cls='') {
+  return '<div class="usage-table '+cls+'"><table><thead><tr>'+
+    headers.map(x=>'<th scope="col">'+x+'</th>').join('')+'</tr></thead><tbody>'+
+    items.map(row=>'<tr>'+row.map((v,i)=>i?'<td>'+v+'</td>':'<th scope="row">'+v+'</th>').join('')+'</tr>').join('')+
+    '</tbody></table></div>'
+}
+function compareTable(profiles) {
+  const keys=[
+    [L('Observations','观测数'),'observations'],
+    [L('Median input','输入中位数'),'medianInput'],
+    [L('Median input excluding cache reads','扣除缓存读取后的输入中位数'),'medianOther'],
+    [L('Median output','输出中位数'),'medianOutput'],
+    [L('Input across observations','累计输入'),'input'],
+    [L('Read from cache','缓存读取'),'read'],
+    [L('Cache read share of input','缓存读取占全部输入'),'cacheReadPercent',pctCount],
+    [L('Written to cache','缓存写入'),'write'],
+    [L('Output','累计输出'),'output'],
+    [L('Including reasoning','其中推理'),'reasoning'],
+    [L('Input + output','输入与输出合计'),'total'],
+    [L('Recorded text results','工具返回文本条数'),'toolResults'],
+    [L('Median result size (bytes)','工具结果中位数（字节）'),'medianToolBytes'],
+    [L('Recorded result size (bytes)','工具结果总大小（字节）'),'toolBytes']
+  ]
+  const items=keys.map(([label,key,format=fmtCount])=>[label,...profiles.map(p=>format(p.summary[key]))])
+  const split=profiles.length===2
+  const summary=L('Logged tokens','日志记录的 Token')
+  return '<section class="meter-breakdown"><h2>'+(split?L('Compare two runs','对比两次运行'):L('All observations','全部观测'))+
+    '</h2><p>'+L('Counts are tokens unless marked. A dash means unavailable. Each input may repeat prior context.',
+    '除注明外，数量单位为 Token。横线表示缺少数据。每次输入可能重复包含先前的上下文。')+'</p>'+
+    (split && profiles[0].method!==profiles[1].method?'<p class="caution">'+
+      L('These logs count different units. Per-observation values may be incomparable.',
+        '两份日志的观测单位不同，每条记录的数值可能无法直接比较。')+'</p>':'')+
+    measureTable(items,[summary,...profiles.map((p,i)=>runName(i)+'<small>'+esc(p.versions.join(' / '))+'</small>')])+
+    (split?'<p class="footnote">'+L('Compare the same task under similar conditions. Two logs cannot isolate a cause.',
+      '建议选用相同任务、条件相近的两次运行。仅凭两份记录无法确定成因。')+'</p>':'')+'</section>'
+}
+
+function focusedMeter(profile) {
+  const i=meter.selected, row=profile.rows[i], prior=profile.rows[i-1]
+  if (!row) return ''
+  const entries=[
+    [L('Total input','全部输入'),row.input],[L('Read from cache','缓存读取'),row.read],
+    [L('Input excluding reads','扣除缓存读取的输入'),row.other],
+    [L('Of that, cache writes','其中缓存写入'),row.write],[L('Output','输出'),row.output],
+    [L('Of that, reasoning','其中推理'),row.reasoning]
+  ]
+  const start=prior?.line || 0
+  const preceding=profile.tools.filter(t=>t.line>start && t.line<row.line)
+  const big=preceding.reduce((p,t)=>!p || t.bytes>p.bytes?t:p,null)
+  const relative=row.other!=null && prior?.other!=null ? row.other-prior.other : null
+  const note=relative===null ? '' : '<div class="meter-delta">'+
+    L('Input excluding reads vs previous','扣除缓存读取后，相比上一条')+
+    '<strong>'+(relative>0?'+':'')+fmtCount(relative)+'</strong></div>'
+  return '<aside class="meter-side" id="meter-details" aria-live="polite" aria-atomic="true">'+
+    '<div class="meter-side-head"><strong>'+L('Observation #','第 ')+(i+1)+L('',' 条观测')+'</strong><span>'+
+      L('Log line ','日志行 ')+row.line+(row.lastLine?' / '+row.lastLine:'')+'</span></div>'+
+    '<dl>'+entries.map(([name,n])=>'<div><dt>'+name+'</dt><dd>'+fmtCount(n)+'</dd></div>').join('')+'</dl>'+note+
+    '<div class="meter-event"><b>'+L('Preceding tool results','此前的工具结果')+'</b>'+
+    (big?'<p>'+quantity(row.beforeResults,'text result','text results','条文本结果')+' · '+fmtCount(row.beforeBytes)+
+      L(' bytes',' 字节')+'</p><p>'+L('Largest','最大一条')+' · '+categoryName(big.kind)+' · '+fmtCount(big.bytes)+
+      L(' bytes · line ',' 字节 · 行 ')+big.line+'</p><small>'+
+      L('Ordered by log line. This cannot show how many tokens a result caused.',
+        '按日志行排序，无法由此推断工具结果实际带来了多少 Token。')+'</small>':
+      '<p>'+L('No text result recorded here.','此区间没有记录工具返回文本。')+'</p>')+'</div></aside>'
+}
+
+function usageChart(profile) {
+  const rows=profile.rows
+  if (!rows.length) return '<p class="warnings">'+
+    L('No complete token counters. Only tool result sizes are available.','没有完整 Token 计数，仅显示工具结果大小。')+'</p>'
+  const {index,field}=profilePeak(profile)
+  const high=rows[index]
+  const value=fmtCount(high[field])
+  const title=field==='input'?L('Peak input','输入峰值'):L('Peak input excluding cache reads','扣除缓存读取后的输入峰值')
+  const max=meter.profiles.reduce((m,p)=>p.rows.reduce((n,r)=>Math.max(r.input,n),m),0)
+  const percent=n=>max?100*n/max:0
+  const paged=rows.length>meterPage
+  const offset=meter.page*meterPage
+  const shown=rows.slice(offset,offset+meterPage)
+  const barRows=shown.map((r,j)=>{
+    const k=offset+j
+    const read=r.read
+    const layer=read===null ? '<i class="unknown" style="width:'+percent(r.input)+'%"></i>' :
+      '<i class="uncached" style="width:'+percent(r.other)+'%"></i>'+
+      '<i class="cached" style="width:'+percent(read)+'%"></i>'
+    const text=L('Log line ','日志行 ')+r.line+' · '+L('Read from cache ','缓存读取 ')+fmtCount(read)+
+      ' · '+L('Output ','输出 ')+fmtCount(r.output)
+    return button('observation','<span class="meter-number">'+String(k+1).padStart(2,'0')+'</span>'+
+      '<span class="meter-track" aria-hidden="true">'+layer+'</span><span>'+fmtCount(r.other)+'</span><strong>'+
+      fmtCount(r.input)+'</strong><span class="sr-only">'+text+'</span>', 'meter-row',
+      'data-n="'+k+'" aria-controls="meter-details" aria-pressed="'+(meter.selected===k)+'"')
+  }).join('')
+  return '<section class="usage-chart"><div class="usage-chart-head"><div><div class="eyebrow">'+title+'</div>'+
+    '<h2>'+value+'<small> '+L('tokens','Token')+' · #'+(index+1)+'</small></h2></div>'+
+    button('peak',icon('arrow',15)+L('Show peak','查看峰值'),'btn')+'</div>'+
+    '<div class="meter-key"><span><i class="uncached"></i>'+L('Input excluding reads','扣除缓存读取')+
+    '</span><span><i class="cached"></i>'+L('Read from cache','缓存读取')+'</span>'+
+    (profile.summary.read===null?'<span><i class="unknown"></i>'+L('Cache unknown','缓存未知')+'</span>':'')+
+    '<span>'+L('Scale 0–','量程 0–')+fmtCount(max)+'</span></div>'+
+    '<div class="meter-layout"><div class="meter-graph">'+
+    '<div class="meter-columns"><span>#</span><span>'+L('Input tokens','输入 Token')+'</span>'+
+    '<span>'+L('Excl. reads','扣除读取')+'</span><span>'+L('Total','总输入')+'</span></div>'+barRows+
+    (paged?'<div class="meter-pages">'+
+      button('meterPrev',L('Previous','上一页'),'text-btn',offset===0?'disabled':'')+
+      '<span>'+(offset+1)+'–'+(offset+shown.length)+' / '+rows.length+'</span>'+
+      button('meterNext',L('Next','下一页'),'text-btn',offset+shown.length===rows.length?'disabled':'')+'</div>':'')+
+    '</div>'+focusedMeter(profile)+'</div></section>'
+}
+
+function resultTable(profile) {
+  const groups=profile.summary.byTool
+  if (!groups.length) return ''
+  const headers=[L('Tool','工具'),L('Results','结果数'),L('Bytes','字节'),L('Largest','最大值'),L('Line','行号')]
+  const items=groups.map(g=>[categoryName(g.kind),fmtCount(g.count),fmtCount(g.bytes),fmtCount(g.largest),g.line])
+  return '<section class="meter-breakdown"><h2>'+L('Tool result sizes','工具返回大小')+' · '+runName(meter.active)+
+    '</h2><p>'+L('UTF-8 bytes in recorded text, including any wrappers. Binary content and images are excluded.',
+      '按返回文本在日志里的 UTF-8 字节数计算，含文字包装，不含二进制数据和图片。')+'</p>'+
+    measureTable(items,headers,'tools')+'</section>'
+}
+
+function renderUsage() {
+  const {profiles,example,active}=meter
+  const profile=profiles[active], s=profile.summary
+  const title=L('Where did the tokens go?', 'Token 都花在哪了？')
+  document.title='KeepMine · '+title
+  const windowNotes=profile.windows.map(w=>'<div class="meter-window"><strong>'+
+    L('Usage snapshot','额度快照')+' · '+w.minutes+L(' min window',' 分钟窗口')+' · '+pctCount(w.percent)+
+    '</strong> '+L('used at log line ','已用，日志行 ')+w.line+' · '+
+    L('Historical reading only.','仅代表当时的记录。')+'</div>').join('')
+  const actions=button('usageFile',icon('open')+L('Open log','打开日志'),'btn black')+
+    (example?'':button('usageCompare',icon('compare')+L('Compare log','对比日志'),'btn'))
+  const switches=profiles.map((p,i)=>button('profile',runName(i),i===active?'active':'',
+    'data-n="'+i+'" aria-pressed="'+(active===i)+'"')).join('')
+  main.innerHTML='<section class="usage"><div class="desk-head"><div><div class="eyebrow">'+
+    (example?L('Synthetic example · 2 runs','模拟示例 · 两次运行'):L('Local log inspection','本地日志分析'))+
+    '</div><h1>'+title+'</h1></div><div class="tool-row">'+actions+'</div></div>'+
+    '<p class="meter-description">'+
+    L('Open one or two Codex or Claude Code JSONL logs. Only recorded counts and tool text sizes are analyzed. No project files are read.',
+      '打开一份或两份 Codex 或 Claude Code JSONL 日志。仅分析记录的计数和工具文本大小，不读取项目文件。')+
+    '</p><input type="file" hidden id="usage-input" accept=".jsonl,.txt" multiple>'+
+    '<input type="file" hidden id="usage-comparison" accept=".jsonl,.txt">'+
+    '<p id="meter-progress" role="status" hidden></p><p id="meter-error" role="alert" hidden></p>'+
+    '<div class="meter-toolbar"><div class="meter-identity">'+
+    (profiles.length>1?'<div class="segment">'+switches+'</div>':'')+
+    '<span>'+esc(profile.source)+' · '+(s.observations?meterMethod(profile,s.observations):L('Tool results','工具返回'))+'</span></div>'+
+    button('saveUsage',icon('download',15)+L('Export counts','导出计数'),'text-btn')+'</div>'+
+    meterNotes(profile)+usageChart(profile)+
+    '<div class="meter-caveat">'+icon('shield',16)+
+    L('These are local records. Billing, live quota and model routing require service-side evidence.',
+      '本页仅反映本地记录。扣费、实时余额和模型路由需要服务端证据。')+'</div>'+
+    windowNotes+resultTable(profile)+compareTable(profiles)+
+    '<details class="meter-details"><summary>'+L('How the counts work','如何计算')+'</summary><p>'+
+    L('For Codex, individual response counters take priority over cumulative snapshots. For older logs, adjacent snapshots form intervals that may cover multiple responses. Cache reads are already included in input. For Claude Code, input is the sum of ordinary input, cache reads and writes. Repeated message IDs count once.',
+      'Codex 优先使用逐次响应计数。旧日志使用相邻累计快照的差值，一个区间可能包含多次响应。输入已经包含缓存读取。Claude Code 将普通输入、缓存读取和写入相加，重复消息 ID 只计一次。')+
+    '</p><p>'+L('Reasoning is part of output. Tool results appear in log order, so a large result before a spike is a lead to check. The app cannot see what reached the model.',
+      '推理已计入输出。工具结果按日志行排列，峰值前出现较大的内容可以作为排查线索。工具无法知道模型实际收到什么。')+
+    '</p></details><div class="under"><span>'+icon('lock',15)+
+    L('Private by default. Keep exported counts in a trusted place.','仅在本机处理。请妥善保管导出的计数。')+'</span>'+
+    (example?button('exampleLog',icon('download',14)+L('Get this sample JSONL','下载此示例日志'),'text-btn'):
+      button('usageDemo',L('Clear and show example','清除记录并查看示例'),'text-btn'))+'</div></section>'
+}
+
+async function loadUsage(files,compare) {
+  if (busy || !meter || !files.length) return
+  busy=true
+  const target=meter
+  const progress=el('meter-progress'),error=el('meter-error')
+  error.hidden=true
+  try {
+    if (files.length>(compare?1:2)) throw new Error('usageFiles')
+    const profiles=compare?[meter.profiles[0]]:[]
+    for (const file of files) {
+      if (file.size>limits.jsonl) throw new Error('logLimit')
+      const reader=makeUsageReader()
+      const decoder=new TextDecoder('utf-8',{fatal:true})
+      progress.hidden=false
+      for (let at=0;at<file.size;at+=limits.chunk) {
+        const bytes=await file.slice(at,at+limits.chunk).arrayBuffer()
+        if (target!==meter) return
+        reader.push(decoder.decode(bytes,{stream:true}))
+        progress.textContent=runName(profiles.length)+' · '+L('Reading locally','本地读取')+' '+
+          Math.round(100*(at+bytes.byteLength)/file.size)+'%'
+      }
+      reader.push(decoder.decode())
+      const parsed=reader.finish()
+      if (profiles.length && parsed.source!==profiles[0].source) throw new Error('usageMixed')
+      profiles.push(parsed)
+    }
+    if (target===meter) showUsage(profiles,false)
+  } catch(e) {
+    error.hidden=false
+    error.textContent=why(e.message)+' '+L('The previous view is unchanged.','原视图保持不变。')
+  } finally { busy=false;progress.hidden=true }
+}
+function meterAction(key,data) {
+  const r=meter, profile=r.profiles[r.active]
+  switch (key) {
+    case 'usageBack':
+      meter=null
+      renderShell()
+      if (review) renderReview()
+      else renderDemo()
+      window.scrollTo(0,0)
+      return
+    case 'usageDemo': return showUsage()
+    case 'usageFile': return el('usage-input').click()
+    case 'usageCompare': return el('usage-comparison').click()
+    case 'profile': chooseProfile(+data.n); break
+    case 'peak': chooseProfile(r.active); break
+    case 'observation': r.selected=+data.n; break
+    case 'meterPrev': case 'meterNext': {
+      r.page+=key==='meterNext'?1:-1
+      r.selected=r.page*meterPage
+      break
+    }
+    case 'exampleLog':
+      if (r.example) download(exampleUsageLog(r.active===1),'usage-example-'+(r.active===1?'b':'a')+'.jsonl')
+      return
+    case 'saveUsage':
+      return dialog(L('Export counts','导出计数'),'<p>'+
+        L('The JSON contains recorded counts, client versions, tool categories and log line numbers. It excludes prompts, tool content, account percentages, session IDs, filenames and timestamps. The remaining numbers can still reveal activity.',
+          'JSON 包含记录的计数、客户端版本、工具类别和日志行号。已排除需求文本、工具内容、额度百分比、会话 ID、文件名和时间戳。其余数字仍可能透露使用情况。')+
+        '</p><div class="dialog-buttons">'+button('close',L('Cancel','取消'),'btn')+
+        button('usageJSON',icon('download')+'usage.json','btn black')+'</div>')
+    case 'usageJSON':
+      return download(JSON.stringify(usageManifest(r.profiles,r.example),null,2)+'\n','usage.json')
+    default: return
+  }
+  renderUsage()
+  if (key==='peak') {
+    document.querySelector('.meter-row[aria-pressed=true]')?.scrollIntoView({block:'center'})
+  } else if (key==='observation' && matchMedia('(max-width:760px)').matches) {
+    el('meter-details')?.scrollIntoView({block:'nearest'})
+  }
+}
+
+document.addEventListener('keydown',event=>{
+  if (!meter || busy || modal.open || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return
+  if (!event.target.closest('.meter-row')) return
+  const max=meter.profiles[meter.active].rows.length-1
+  const current=+event.target.closest('.meter-row').dataset.n
+  const keys={ArrowDown:current+1,ArrowUp:current-1,PageDown:current+meterPage,PageUp:current-meterPage,Home:0,End:max}
+  if (!Object.hasOwn(keys,event.key)) return
+  event.preventDefault()
+  meter.selected=Math.max(0,Math.min(max,keys[event.key]))
+  meter.page=Math.floor(meter.selected/meterPage)
+  renderUsage()
+  document.querySelector('.meter-row[aria-pressed=true]')?.focus()
+})
+
 // web/ui
 const el = id => document.getElementById(id)
 const modal = el('modal')
@@ -2362,7 +3104,8 @@ function renderShell() {
   document.documentElement.lang = zh ? 'zh-CN' : 'en'
   document.title = L('KeepMine — Undo the AI edit. Keep yours.', 'KeepMine — 撤回 AI 的改动，保留你的。')
   el('top').innerHTML = '<div class="nav"><div class="brand">' + MARK + 'KeepMine</div>' +
-    '<nav>' + (review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
+    '<nav>' + (meter ? button('usageBack',icon('undo',14)+(review?L('Review','审阅'):L('Demo','演示')),'text-btn') :
+      review ? button('home',icon('play',14)+L('Demo','演示'),'text-btn') : '') +
     button('lang',icon('language',17)+L('中文','EN'),'text-btn lang') +
     ext(REPO,icon('star',16) + '<span>' + L('Star on GitHub','GitHub 加星') + '</span>', 'btn star') + '</nav></div>'
   el('footer').innerHTML = '<span>KeepMine <code>v' + VERSION + '</code></span><div>' +
@@ -2727,7 +3470,9 @@ async function copyText(text,button) {
 function dispatch(buttonEl) {
   const data = buttonEl.dataset, key = data.act
   if (busy && key !== 'close') return problem(L('Reading local files…','正在读取本地文件…'))
+  if (meter && !['lang','close','privacy','copyCode'].includes(key)) return meterAction(key,data)
   switch (key) {
+    case 'usage': return showUsage()
     case 'find': return findDialog()
     case 'pick': return chooseTurn(+data.group,+data.i,+data.file)
     case 'open': return importDialog()
@@ -2748,6 +3493,7 @@ function dispatch(buttonEl) {
     case 'privacy': return privacyDialog()
     case 'lang':
       zh = !zh; renderShell()
+      if (meter) return renderUsage()
       return review ? renderReview() : renderDemo()
     case 'home':
       dialog(L('Clear this review?','清空当前审阅？'),'<p>' +
@@ -2832,6 +3578,11 @@ document.addEventListener('click', event => {
 })
 document.addEventListener('change', event => {
   const field = event.target
+  if (field.id==='usage-input' || field.id==='usage-comparison') {
+    loadUsage([...field.files],field.id==='usage-comparison')
+    field.value=''
+    return
+  }
   if (field.dataset.version) return versionFile(field.dataset.version,field.files[0])
   if (field.id === 'turns') {
     chooseTurn(review.catalog.indexOf(review.session),+field.value)
@@ -2851,6 +3602,7 @@ document.addEventListener('drop', e => {
   e.preventDefault()
   document.querySelector('.drop')?.classList.remove('dragging')
   if (!e.dataTransfer?.files.length || modal.open && !el('log')) return
+  if (meter) return loadUsage([...e.dataTransfer.files],false)
   if (review && !modal.open) return notice(L('Use Open session or Load project folder.', '请使用「切换会话」或「载入项目文件夹」。'))
   if (!modal.open) importDialog()
   loadLog(e.dataTransfer.files[0])
@@ -2869,9 +3621,11 @@ bootNode.remove()
 if (bootText !== 'null') {
   const boot = JSON.parse(bootText)
   bootText = ''
-  getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
+  if (boot.profiles) showUsage(boot.profiles,boot.example)
+  else getReview(boot.session,new Map(boot.files),boot.turn,boot.recent)
 } else if (location.hash === '#sample') getReview(sample,new Map([[DEMO_NAME,DEMO.current]]),1)
 else if (location.hash === '#conflict') getReview(sample,new Map([[DEMO_NAME,DEMO.conflict]]),1)
+else if (location.hash === '#usage') showUsage()
 else {
   renderDemo()
   if (location.hash === '#open') importDialog()

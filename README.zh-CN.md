@@ -28,6 +28,18 @@ npx -y github:PlacidusaxAlarak/keepmine --recent
 
 **没有日志。** 打开会话 → **直接比较三个版本**，提供修改前、AI 改动后、当前三个版本。也可以直接打开自己确认过的 Git 差异。
 
+### Token 都花在哪了？
+
+[对比两次模拟运行](https://placidusaxalarak.github.io/keepmine/?lang=zh#usage)。两次运行输出量完全相同，输入量却相差很大。点选一条记录，就能查看缓存读取、其余输入和前面工具返回的文本大小。以下命令自动匹配当前项目的 Codex 或 Claude Code 日志，不读取项目文件。
+
+~~~sh
+npx -y github:PlacidusaxAlarak/keepmine --usage --latest
+~~~
+
+[比较两份日志或导出计数](USAGE.md#中文用法)。本地计数无法证明实际扣费或模型路由。
+
+### 支持的恢复格式
+
 | 来源 | 文件位置或输入 | 使用什么证据 |
 |---|---|---|
 | Codex | ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl | 已完成的 FileChange 或确认成功的 patch_apply_end |

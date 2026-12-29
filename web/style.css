@@ -384,8 +384,8 @@ textarea{resize:vertical}
   footer{flex-direction:column;align-items:flex-start;gap:5px;padding-top:15px}
 }
 @media(max-width:390px){
-  nav:has(button[data-act=home]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
-  nav:has(button[data-act=home]) .star .icon{display:block}
+  nav:has(button[data-act=home],button[data-act=usageBack]) .star span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}.star .icon{display:none}
+  nav:has(button[data-act=home],button[data-act=usageBack]) .star .icon{display:block}
   .hero p,:lang(zh-CN) .hero p{font-size:14px}
   .segment button{padding-inline:7px}.studio-tools{gap:3px}
   .example-name{font-size:12px}.sky-label{font-size:10px;top:7px}
