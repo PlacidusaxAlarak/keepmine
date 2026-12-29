@@ -1,6 +1,7 @@
 // Inputs are untrusted data, including filenames and the tool's own transcript.
 export const limits = Object.freeze({
   text: 2 * 1024 * 1024, lines: 60_000, log: 64 * 1024 * 1024,
+  jsonl: 512 * 1024 * 1024, chunk: 256 * 1024,
   events: 100_000, operations: 2_000, files: 500, editsPerFile: 100,
   totalText: 32 * 1024 * 1024, row: 4 * 1024 * 1024
 })

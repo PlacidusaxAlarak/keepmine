@@ -6,7 +6,7 @@ import { homedir } from 'node:os'
 import { createServer } from 'node:http'
 import { randomBytes } from 'node:crypto'
 import { decodeText, limits, rootName, safePath } from './common.mjs'
-import { parseSession } from './parse.mjs'
+import { makeSessionReader, parseSession } from './parse.mjs'
 import { filePatch } from './diff.mjs'
 import { textDigest } from './archive.mjs'
 import { uniquePaths } from './common.mjs'
@@ -46,6 +46,36 @@ export function readLog(file) {
   if (!stat.isFile() || stat.size > limits.log || stat.nlink > 1)
     throw new Error('Use a regular, unlinked UTF-8 session or patch up to 64 MiB.')
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(boundedRead(file,stat,limits.log))
+}
+
+// Stream JSONL from a stable descriptor. Large sessions often contain
+// megabytes of unrelated tool output that we can discard immediately.
+export function readSessionFile(file, options = {}) {
+  if (!/\.jsonl$/i.test(file)) return parseSession(readLog(file),options)
+  const original = lstatSync(file)
+  if (!original.isFile() || original.nlink > 1 || original.size > limits.jsonl)
+    throw new Error('Use a regular, unlinked JSONL file up to 512 MiB.')
+  const fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW || 0) | (constants.O_NONBLOCK || 0))
+  try {
+    const stat = fstatSync(fd)
+    if (!stat.isFile() || stat.nlink > 1 || stat.dev !== original.dev || stat.ino !== original.ino ||
+        stat.size !== original.size) throw new Error('Session changed during open.')
+    const reader = makeSessionReader(options)
+    const buffer = Buffer.alloc(limits.chunk)
+    const decoder = new TextDecoder('utf-8', { fatal:true })
+    let offset = 0
+    while (offset < stat.size) {
+      const n = readSync(fd,buffer,0,Math.min(buffer.length,stat.size-offset),offset)
+      if (!n) throw new Error('Session changed during read.')
+      reader.push(decoder.decode(buffer.subarray(0,n),{stream:true}))
+      offset += n
+    }
+    reader.push(decoder.decode())
+    const end = fstatSync(fd)
+    if (end.size !== stat.size || end.mtimeMs !== stat.mtimeMs)
+      throw new Error('Session changed during read. Retry after the writer stops.')
+    return reader.finish()
+  } finally { closeSync(fd) }
 }
 
 export function projectFile(root, name) {
@@ -141,9 +171,9 @@ export function discover(root) {
         if (!prefix.includes(JSON.stringify(root).slice(1,-1)) &&
             !prefix.includes(JSON.stringify(rootName(root)).slice(1,-1))) continue
       }
-      if (item.stat.size > limits.log) { skipped++; continue }
-      if ((scanned += item.stat.size) > 256 * 1024 * 1024) break
-      const s = parseSession(readLog(item.path))
+      if (item.stat.size > limits.jsonl) { skipped++; continue }
+      if ((scanned += item.stat.size) > limits.jsonl) break
+      const s = readSessionFile(item.path)
       if (sameProject(s.root,root) && s.turns.length) return { session: s, skipped }
     } catch { skipped++ }
   }

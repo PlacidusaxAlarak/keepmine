@@ -8,7 +8,7 @@ The agent removed the northern lights. Another turn added a boat. You drew the l
 
 [![The interactive comparison restores the aurora, keeps the boat and lighthouse, then holds a conflicting edit](media/demo.gif)](https://placidusaxalarak.github.io/keepmine/)
 
-The demo runs a synthetic [two-turn log](examples/rollout-demo.jsonl) and [current file](examples/coast/scene.json) in the format used by Codex. Drag the divider, click **Undo this turn**, then inspect **Patch**. Try **Simulate a conflict** to see a later change win. [Open the example in the real reviewer](https://placidusaxalarak.github.io/keepmine/#sample).
+The demo uses a synthetic [two-turn Codex log](examples/rollout-demo.jsonl) and a real [JSON file](examples/coast/scene.json). Drag the divider, click **Undo this turn**, then inspect **Patch**. Try **Simulate a conflict** to see a later change win. [Open the example in the real reviewer](https://placidusaxalarak.github.io/keepmine/#sample).
 
 ## Use it on your own work
 
@@ -28,12 +28,12 @@ npx -y github:PlacidusaxAlarak/keepmine --latest
 |---|---|---|
 | Codex | ~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl | Completed FileChange or successful patch_apply_end records |
 | Claude Code | ~/.claude/projects/&lt;project&gt;/*.jsonl | Successful Edit or Write results with actual file content or a structured patch |
-| Gemini CLI | ~/.gemini/tmp/&lt;project&gt;/chats/session-* | Successful file tools with filePath and original and new content. Supply the original root for absolute paths. |
+| Gemini CLI | ~/.gemini/tmp/&lt;project&gt;/chats/session-* | Successful file tools with filePath and original and new content. If no single workspace is recorded, supply the original root for absolute paths. |
 | OpenCode | Local session export JSON | Completed edit tools with per-file entries in v2 or a legacy file diff |
 | Git | A text .patch or .diff | Explicit changes you provide, with standard unified hunk headers |
 | Any editor | Three versions of one file | Full text before, after, and current |
 
-On Windows, use your profile folder for ~. Locations and fields vary by version. No agent is required to open a saved log. The browser only reads files you select. The CLI can also take an explicit session. See [format and compatibility notes](SECURITY.md).
+On Windows, use your profile folder for ~. Locations and fields vary by version. No agent is required to open a saved log. The browser only reads files you select. The CLI can also take an explicit session. JSONL is read incrementally, up to 512 MiB. See [format and compatibility notes](SECURITY.md).
 
 ## What gets changed?
 

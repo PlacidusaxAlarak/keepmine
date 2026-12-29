@@ -161,3 +161,13 @@ test('verify refuses outside paths even in a malformed manifest',t=>{
   writeFileSync(path,JSON.stringify({format:'keepmine/1',files:[{path:'../outside'}],patchSha256:'abc'}))
   assert.match(cli('--verify',path,'--root',root).stderr,/Invalid or ambiguous/)
 })
+test('CLI streams a multi-chunk UTF-8 log and keeps the original line numbers',async t=>{
+  const {readSessionFile}=await import('../src/local.mjs')
+  const {tmp}=sandbox(t)
+  const log=join(tmp,'large.jsonl')
+  const row=JSON.stringify({type:'response_item',payload:{type:'function_call_output',output:'🌙'.repeat(3811)}})
+  writeFileSync(log,(row+'\n').repeat(40)+sample)
+  const s=readSessionFile(log)
+  assert.equal(s.turns[0].edits[0].line,44)
+  assert.equal(s.turns[1].edits[0].line,48)
+})

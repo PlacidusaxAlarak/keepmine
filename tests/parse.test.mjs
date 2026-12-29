@@ -137,3 +137,54 @@ test('three-version mode distinguishes an intentional empty file from a missing 
   assert.throws(()=>compareVersions('a','same','same'),/identical/)
   assert.throws(()=>compareVersions('../secret','1','2'),/unsafe/)
 })
+test('Gemini CLI context and functionResponse rows do not fabricate extra user turns', () => {
+  const receipt = (n,key) => ({type:'gemini',toolCalls:[{id:n,name:'replace',status:'success',
+    resultDisplay:{filePath:'/workspace/'+key,originalContent:'x\n',newContent:'y\n',isNewFile:false}}]})
+  const rows=[
+    {sessionId:'id',projectHash:'hash'},
+    {type:'user',content:[{text:'<session_context>\n- **Workspace Directories:**\n  - /workspace\n- **Directory Structure:**\n</session_context>'}]},
+    {type:'user',id:'u1',content:[{text:'Update two files'}]},
+    receipt('r1','left.ts'),
+    {type:'user',id:'return-1',content:[{functionResponse:{name:'replace',id:'r1'}}]},
+    receipt('r2','right.ts'),
+    {type:'user',id:'return-2',content:[{functionResponse:{name:'replace',id:'r2'}}]}
+  ]
+  const s=parseSession(log(rows))
+  assert.equal(s.root,'/workspace')
+  assert.equal(s.turns.length,1)
+  assert.equal(s.turns[0].number,1)
+  assert.equal(s.turns[0].title,'Update two files')
+  assert.deepEqual(s.turns[0].edits.map(e=>e.path),['left.ts','right.ts'])
+})
+test('OpenCode 2.7.0 records locally completed tools with executed false',()=>{
+  const part=(name,status='completed')=>({type:'tool',id:name,name:'edit',executed:false,state:{
+    status,metadata:{files:[{file:name,status:'modified',patch:'Index: x\n====\n--- x\n+++ x\n'+edit.unified_diff}]}}})
+  const s=parseSession(JSON.stringify({info:{location:{directory:'/workspace'}},messages:[
+    {type:'user',text:'Change a'}, {type:'assistant',content:[part('a'),part('b','error'),part('c','running')]}]}))
+  assert.deepEqual(s.turns[0].edits.map(e=>e.path),['a'])
+  assert.equal(s.warnings.failed,2)
+})
+test('incremental reads preserve split Unicode, CRLF, empty lines and physical record numbers',async()=>{
+  const {makeSessionReader}=await import('../src/parse.mjs')
+  const reader=makeSessionReader()
+  const full=log([meta,done('ok',{'ç/雪.txt':edit})]).replace('\n','\r\n\r\n')
+  const bytes=new TextEncoder().encode(full)
+  const decoder=new TextDecoder('utf-8',{fatal:true})
+  for(const b of bytes) reader.push(decoder.decode(new Uint8Array([b]),{stream:true}))
+  reader.push(decoder.decode())
+  const session=reader.finish()
+  assert.deepEqual(session,parseSession(full))
+  assert.equal(session.turns[0].edits[0].line,3)
+})
+test('skip an oversized record, including the suffix that resembles an edit',async()=>{
+  const {makeSessionReader}=await import('../src/parse.mjs')
+  const reader=makeSessionReader()
+  reader.push(JSON.stringify(meta)+'\n')
+  reader.push(' '.repeat(4*1024*1024))
+  reader.push('oops')
+  reader.push(JSON.stringify(done('discard',{'hidden.txt':edit})))
+  reader.push('\n'+JSON.stringify(done('ok',{'ok.txt':edit})))
+  const session=reader.finish()
+  assert.equal(session.warnings.large,1)
+  assert.deepEqual(session.turns[0].edits.map(e=>e.path),['ok.txt'])
+})

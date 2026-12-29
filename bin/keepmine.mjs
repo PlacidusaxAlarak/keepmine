@@ -4,9 +4,8 @@ import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
-import { parseSession } from '../src/parse.mjs'
 import { planTurn } from '../src/engine.mjs'
-import { discover, embed, loadWorkspace, readLog, sameProject, serveOnce, verifyReview } from '../src/local.mjs'
+import { discover, embed, loadWorkspace, readSessionFile, sameProject, serveOnce, verifyReview } from '../src/local.mjs'
 import { receipt } from '../src/archive.mjs'
 
 const packagePath = file => fileURLToPath(new URL('../'+file,import.meta.url))
@@ -66,7 +65,7 @@ async function main() {
     if (match.skipped) console.error('Skipped ' + match.skipped + ' unsupported or unreadable sessions.')
   } else {
     const file = args.demo ? packagePath('examples/rollout-demo.jsonl') : resolve(args.session)
-    session = parseSession(readLog(file), { root })
+    session = readSessionFile(file, { root })
     if (session.root && !args.demo && !args.remap && !sameProject(session.root, root)) {
       throw new Error('Recorded project does not match this folder. Use --root DIR or --remap for a trusted, moved copy.')
     }

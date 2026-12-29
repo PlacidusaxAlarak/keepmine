@@ -31,7 +31,7 @@ npx -y github:PlacidusaxAlarak/keepmine --latest
 | Git | 文本 .patch 或 .diff | 指定的标准 unified diff |
 | 其他编辑器 | 同一文件的三个版本 | 由你提供完整文本 |
 
-Windows 用户可将 ~ 换成用户主目录。不同版本记录的字段会有差异。
+Windows 用户可将 ~ 换成用户主目录。不同版本记录的字段会有差异。JSONL 文件逐块读取，最大支持 512 MiB。
 
 ## 核对结果后再使用
 

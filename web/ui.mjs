@@ -91,8 +91,8 @@ function privacyDialog() {
     '日志、补丁和 ZIP 可能包含代码、路径或密钥。请妥善保管，敏感项目建议使用离线版和可信浏览器环境。') +
     '</p><p>' + L('Only recorded changes can be compared. Shell effects, remote workspaces, moves and unlogged writes may be missing. A text match cannot prove authorship or that a change still works.',
     '只能对比已记录的修改。终端命令、远程工作区、重命名和未记录的写入可能缺失。文本匹配无法证明作者身份或程序正确性。') +
-    '</p><p>' + L('UTF-8 only. Up to 64 MiB per log, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Review every export before use.',
-    '仅支持 UTF-8。单个日志上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。使用前请核对导出内容。') +
+    '</p><p>' + L('UTF-8 only. Up to 512 MiB for JSONL, 64 MiB for JSON, 2 MiB per text file, 500 referenced files. Some private paths are blocked. Review every export before use.',
+    '仅支持 UTF-8。JSONL 上限 512 MiB，JSON 上限 64 MiB，文本文件上限 2 MiB，最多引用 500 个文件。部分敏感路径会被排除。使用前请核对导出内容。') +
     '</p></div>' + ext(REPO+'/releases/latest', icon('download')+L('Get the offline release','下载离线版'),'btn black'))
 }
 function cliDialog() {
@@ -128,10 +128,35 @@ function readSession(text, label = '') {
 async function loadLog(file) {
   if (!file || busy) return
   busy = true
+  const field = el('log')
+  const drop = document.querySelector('.drop')
+  const title = drop?.querySelector('strong')
+  const initial = title?.textContent
+  if (drop) drop.disabled = true
   try {
-    if (file.size > limits.log) throw new Error('logLimit')
-    readSession(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()), file.name)
-  } catch (e) { problem(why(e.message)) } finally { busy = false }
+    if (/\.jsonl$/i.test(file.name)) {
+      if (file.size > limits.jsonl) throw new Error('logLimit')
+      const parser = makeSessionReader({ label:file.name, root:el('root')?.value.trim() || '' })
+      const decoder = new TextDecoder('utf-8',{ fatal:true })
+      for (let offset=0;offset<file.size;offset+=limits.chunk) {
+        const chunk=await file.slice(offset,offset+limits.chunk).arrayBuffer()
+        if (field && !field.isConnected) return
+        parser.push(decoder.decode(chunk,{ stream:true }))
+        if (title) title.textContent = L('Reading locally','正在本地读取')+' '+Math.min(100,Math.round(100*(offset+chunk.byteLength)/file.size))+'%'
+      }
+      parser.push(decoder.decode())
+      getReview(parser.finish())
+    } else {
+      if (file.size > limits.log) throw new Error('logLimit')
+      const bytes=await file.arrayBuffer()
+      if (field && !field.isConnected) return
+      readSession(new TextDecoder('utf-8', { fatal:true }).decode(bytes),file.name)
+    }
+  } catch (e) { problem(why(e.message)) } finally {
+    busy=false
+    if (drop) drop.disabled=false
+    if (title) title.textContent=initial
+  }
 }
 function warnings(session) {
   const list = Object.entries(session.warnings)
@@ -225,11 +250,13 @@ function renderReview() {
         button('remove',L('Review removal','审阅移除操作'),'text-btn',key) : '') + '</div>' :
         (added ? '<div class="block-note">' + icon('warn') + L('This patch removes a file.','此补丁将移除文件。') +
         button('hold',L('Keep file','保留此文件'),'text-btn',key) + '</div>' : '')
+      const take = h.old.length && !checked ? button('copyEarlier',icon('copy',13) + L('Copy earlier text','复制原文'),
+        'text-btn copy-earlier',key) : ''
       const rows = (list, type) => list.slice(0,100).map(text => codeLine(text,type)).join('') +
         (list.length > 100 ? '<span class="patch-head">' + esc(why('truncated')) + '</span>' : '')
       return '<article class="block ' + (available?'':'blocked') + '"><div class="block-head">' +
         button('block','<span class="box">'+(checked ? icon('check',13) : available?'':icon('lock',12))+'</span>'+
-          status,'select-block '+(checked?'on':''), key+' aria-pressed="'+checked+'" '+(!available?'disabled':'')) +
+          status,'select-block '+(checked?'on':''), key+' aria-pressed="'+checked+'" '+(!available?'disabled':'')) + take +
         '<code>' + (a.pos!==undefined ? L('Line ','行 ') + (a.pos+1)+' · ' : '') +
         (s.source==='Git patch' ? 'Git' : s.source==='Three versions' ? L('Manual','手动指定') : L('Record ','记录 ') + a.line) + '</code></div>' +
         '<pre class="patch" dir="ltr" tabindex="0">' + rows(h.left?.slice(-2) || [],' ') +
@@ -369,6 +396,10 @@ function dispatch(buttonEl) {
         else r.skip.delete(a.id)
       }
       break
+    case 'copyEarlier': {
+      const action = f.actions.find(a => a.id === data.id)
+      return copyText(action.block.old.join(''),buttonEl)
+    }
     case 'hold':
       r.remove.delete(data.id)
       break
